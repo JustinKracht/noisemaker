@@ -18,12 +18,12 @@ LazyData: true
 Imports: 
     GA (>= 3.2.1),
     MASS (>= 7.3.54),
-    MBESS (>= 4.8.0),
     MCMCpack (>= 1.5.0),
     sem (>= 3.1-11),
     methods (>= 4.3.2)
 Suggests: 
     knitr,
+    MBESS (>= 4.8.0),
     covr (>= 3.5.1),
     testthat (>= 3.2.0),
     rmarkdown,
