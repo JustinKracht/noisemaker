@@ -20,9 +20,7 @@
 #' evaluate_fit(m, s, fit = "refit")
 #' @export
 evaluate_fit <- function(mod, Sigma, fit = "fixed") {
-  if (!identical(fit, "fixed") && !identical(fit, "refit")) {
-    stop("fit must be 'fixed' or 'refit'.")
-  }
+  check_fit(fit)
   mod <- check_model(mod)
   U <- check_matrix(Sigma, "Sigma", TRUE)
   p <- nrow(Sigma)

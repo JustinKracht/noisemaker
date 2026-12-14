@@ -32,7 +32,7 @@ test_that("retry uses a new start, honors maxit and stops at the attempt limit",
     seen[[length(seen) + 1]] <<- list(par, control$maxit)
     stop("forced failure")
   }
-  ctrl <- tkl_options(list(max_tries = 2, maxit = 7))
+  ctrl <- tkl_options(list(optim_type = "optim", max_tries = 2, maxit = 7))
   lo <- c(.001, .1)
   hi <- c(.05, .2)
   set.seed(11)
@@ -49,7 +49,7 @@ test_that("GA and optim stay within tight bounds and warn on infeasible targets"
     expect_warning(x <- tkl(fixture(), .2, tkl_ctrl = ctrl), "missed")
     expect_true(x$v >= .001 && x$v <= .01 && x$eps >= .1 && x$eps <= .2)
   }
-  expect_error(tkl(fixture(), .05, tkl_ctrl = list(NMinorFac = 1, WmaxLoading = .001,
+  expect_error(tkl(fixture(), .05, tkl_ctrl = list(max_tries = 2, NMinorFac = 1, WmaxLoading = .001,
                                                   NWmaxLoading = 0)), "constraint")
 })
 
@@ -75,7 +75,7 @@ test_that("unsafe starts and invalid solver output cannot escape the bounds", {
     expect_equal(initial, c(.2, .1))
     c(-.2, 0)
   })
-  expect_error(tkl(m, .05, tkl_ctrl = list(v_start = .2, eps_start = .1)), "outside bounds")
+  expect_error(tkl(m, .05, tkl_ctrl = list(optim_type = "optim", v_start = .2, eps_start = .1)), "outside bounds")
 })
 
 test_that("debug mode forwards optimizer tracing controls", {
@@ -85,5 +85,5 @@ test_that("debug mode forwards optimizer tracing controls", {
     list(par = par, convergence = 0)
   }
   expect_equal(tkl_search(sum, .2, NULL, 0, 1,
-                          tkl_options(list(debug = TRUE)), opt), .2)
+                          tkl_options(list(optim_type = "optim", debug = TRUE)), opt), .2)
 })

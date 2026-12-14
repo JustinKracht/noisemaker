@@ -62,7 +62,7 @@ loading_violation <- function(W, threshold, limit) {
 }
 
 tkl_loss <- function(par, Rpop, V, W, u, df, r, cfi, weights,
-                     threshold, limit, penalty, return_values = FALSE) {
+                     threshold, limit, penalty, return_values = FALSE, refit = NULL) {
   v <- unname(par[1])
   eps <- unname(par[2])
   W <- sweep(W, 2, (1 - eps)^(seq_len(ncol(W)) - 1), "*")
@@ -79,7 +79,7 @@ tkl_loss <- function(par, Rpop, V, W, u, df, r, cfi, weights,
     if (return_values) stop("Candidate is singular or ill-conditioned.")
     return(1e20)
   }
-  fit <- fit_values(U, V, df)
+  fit <- if (is.null(refit)) fit_values(U, V, df) else evaluate_fit(refit, S, "refit")
   loss <- penalty * loading_violation(W, threshold, limit)
   if (weights[1] > 0) {
     loss <- loss + weights[1] * ((fit$rmsea - r) / if (r == 0) 1 else r)^2

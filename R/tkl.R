@@ -23,48 +23,24 @@
 #'   * WmaxLoading (scalar) Threshold value for `NWmaxLoading`.
 #'   * NWmaxLoading (scalar) Maximum number of absolute loadings \eqn{\ge}
 #'   `WmaxLoading` in any column of \eqn{W}.
-#'   * penalty (scalar) Penalty applied to objective function if the
-#'   `NmaxLoading` condition isn't satisfied.
-#'   * optim_type (character)  Which optimization function to use,
-#'   \code{\link[stats]{optim}} or \code{\link[GA]{ga}}?
-#'   \code{\link[stats]{optim}} is faster, but might not converge in some cases.
-#'   If \code{\link[stats]{optim}} doesn't converge, \link[GA]{ga} will be used
-#'   as a fallback option.
-#'   * max_tries (numeric) Maximum total optim attempts including the initial start.
-#'   * factr (numeric) controls the convergence of the "L-BFGS-B" method.
-#'   Convergence occurs when the reduction in the objective is within this
-#'   factor of the machine tolerance. Default is 1e6, that is a tolerance of
-#'   about 1e-10. (when using \code{\link[stats]{optim}}).
-#'   * maxit (number) Maximum number of iterations to use (when using
-#'   \code{\link[stats]{optim}}).
-#'   * ncores (boolean/scalar) Controls whether \link[GA]{ga} optimization is done in
-#'   parallel. If `TRUE`, uses the maximum available number of processor cores.
-#'   If `FALSE`, does not use parallel processing. If an integer is provided,
-#'   that's how many processor cores will be used (if available).
-#' @md
-#'
-#' @details This function attempts to find optimal values of the TKL parameters
-#'   \eqn{\nu} and \eqn{\epsilon} such that the resulting correlation
-#'   matrix with model error (\eqn{\Sigma}) has population RMSEA and/or CFI
-#'   values that are close to the user-specified values. It is important to note
-#'   that solutions are not guaranteed to produce RMSEA and CFI values that are
-#'   reasonably close to the target values; in fact, some combinations of RMSEA
-#'   and CFI will be difficult or impossible to obtain for certain models (see
-#'   Lai & Green, 2016). It can be particularly difficult to find good solutions
-#'   when additional restrictions are placed on the minor factor loadings (i.e.,
-#'   using the `WmaxLoading` and `NWmaxLoading` arguments).
-#'
-#'   Optimization is fastest when the `optim_type = optim` optimization method
-#'   is chosen. This indicates that optimization should be done using the
-#'   `L-BFGS-B` algorithm implemented in the \code{\link[stats]{optim}}
-#'   function. However, this method can sometimes fail to find a solution.
-#'   In that case, I recommend setting `optim_type = ga`, which indicates that a
-#'   genetic algorithm (implemented in \code{\link[GA]{ga}}) will be used.
-#'   This method takes longer than \code{\link{optim}} but is more likely to
-#'   find a solution.
+#'   * eps (scalar) Fixed epsilon for one active target. Defaults to .2,
+#'     clipped to eps_bounds. Explicit values must be within bounds.
+#'   * optim_type defaults to `"auto"` for bracketed single-target or
+#'     bounded multistart joint search. Explicit `"optim"` and `"ga"`
+#'     retain the fixed-fit legacy solvers.
+#'   * max_tries limits loading draws, or optimizer attempts in legacy mode.
+#'   * penalty, factr, debug and ncores control legacy optimization.
+#'   * maxit limits iterations per numerical solve.
+#' @param fit Use `"fixed"` (default) or `"refit"` to target ML EFA fit.
+#' @details The default solver holds W fixed during search, then redraws
+#'   if the loading limit fails. It selects the first bracket for CFI
+#'   or refit targets. A warning flags approximate solutions. Inspect
+#'   `attr(result, "diagnostics")` for rejection counts and target status.
+#'   Joint targets may have multiple solutions. A failed search does not
+#'   establish infeasibility.
 #'
 #'   Exact fit uses zero minor variance unless explicit bounds exclude it.
-#'   A missed active target by more than 0.001 produces a warning.
+#'   The default absolute tolerances are 1e-6 for fixed fit and 1e-5 for refit.
 #'   A violation of the final loading constraints is an error.
 #'
 #' @export
@@ -76,7 +52,8 @@
 tkl <- function(mod,
                 target_rmsea = NULL,
                 target_cfi = NULL,
-                tkl_ctrl = list()) {
+                tkl_ctrl = list(), fit = "fixed") {
+  check_fit(fit)
 
   mod <- check_model(mod)
   check_targets(target_rmsea, target_cfi)
@@ -85,6 +62,11 @@ tkl <- function(mod,
   df <- efa_df(p, ncol(mod$loadings))
   ctrl <- tkl_options(tkl_ctrl)
   weights <- active_weights(ctrl$weights, target_rmsea, target_cfi)
+  auto <- ctrl$optim_type == "auto"
+  if (!auto && fit == "refit") stop("Refit requires the auto solver.")
+  if (!is.null(ctrl$eps) && (!auto || all(weights > 0))) {
+    stop("Fixed eps requires one active target and the auto solver.")
+  }
   perfect_r <- weights[1] > 0 && target_rmsea == 0
   perfect_c <- weights[2] > 0 && target_cfi == 1
   exact <- perfect_r || perfect_c
@@ -99,11 +81,13 @@ tkl <- function(mod,
   W <- matrix(0, p, ctrl$NMinorFac)
   loss <- function(par, details = FALSE) {
     tkl_loss(par, O, V, W, 1 - mod$h2, df, target_rmsea, target_cfi,
-             weights, ctrl$WmaxLoading, ctrl$NWmaxLoading, ctrl$penalty, details)
+             weights, ctrl$WmaxLoading, ctrl$NWmaxLoading, if (auto) 0 else ctrl$penalty, details,
+             if (fit == "refit") mod)
   }
   if (exact) {
     W[] <- 1
-    return(loss(c(0, ctrl$eps_bounds[1]), TRUE))
+    out <- loss(c(0, if (is.null(ctrl$eps)) ctrl$eps_bounds[1] else ctrl$eps), TRUE)
+    return(out)
   }
 
   lower <- c(ctrl$v_bounds[1], ctrl$eps_bounds[1])
@@ -112,23 +96,35 @@ tkl <- function(mod,
   upper[1] <- min(upper[1], 1 - 1e-10)
   if (lower[1] >= upper[1]) stop("No numerically safe v within v_bounds.")
   start <- function() stats::runif(2, lower, upper)
-  initial <- start()
+  initial <- if (auto) (lower + upper) / 2 else start()
   if (!is.null(ctrl$v_start)) initial[1] <- ctrl$v_start
   if (!is.null(ctrl$eps_start)) initial[2] <- ctrl$eps_start
   if (any(initial < lower | initial > upper)) stop("Starting value outside safe bounds.")
-  W <- MASS::mvrnorm(p, rep(0, ctrl$NMinorFac), diag(ctrl$NMinorFac))
-  par <- tkl_search(loss, initial, start, lower, upper, ctrl)
-  if (any(!is.finite(par)) || any(par < lower | par > upper)) {
-    stop("Solver returned parameters outside bounds.")
+  attempts <- if (auto && !is.null(ctrl$WmaxLoading)) ctrl$max_tries else 1L
+  for (attempt in seq_len(attempts)) {
+    W <- MASS::mvrnorm(p, rep(0, ctrl$NMinorFac), diag(ctrl$NMinorFac))
+    par <- if (auto) {
+      solve_tkl(loss, lower, upper, initial, ctrl, weights, target_rmsea, target_cfi, fit)
+    } else {
+      tkl_search(loss, initial, start, lower, upper, ctrl)
+    }
+    if (any(!is.finite(par)) || any(par < lower | par > upper)) {
+      stop("Solver returned parameters outside bounds.")
+    }
+    out <- loss(par, TRUE)
+    if (!loading_violation(out$W, ctrl$WmaxLoading, ctrl$NWmaxLoading)) break
+    if (attempt == attempts) {
+      stop("Loading constraint search exhausted after ", attempts, " rejected draws.")
+    }
   }
-  out <- loss(par, TRUE)
-  if (loading_violation(out$W, ctrl$WmaxLoading, ctrl$NWmaxLoading)) {
-    stop("No solution satisfying the minor loading constraint was found.")
-  }
-  if ((weights[1] > 0 && abs(out$rmsea - target_rmsea) > .001) ||
-      (weights[2] > 0 && abs(out$cfi - target_cfi) > .001)) {
-    warning("TKL missed an active target by more than 0.001. Check rmsea and cfi.",
-            call. = FALSE)
+  tol <- if (!auto) .001 else if (fit == "fixed") 1e-6 else 1e-5
+  met <- c(rmsea = weights[1] == 0 || abs(out$rmsea - target_rmsea) <= tol,
+           cfi = weights[2] == 0 || abs(out$cfi - target_cfi) <= tol)
+  attr(out, "diagnostics") <- list(fit = fit, rejected = attempt - 1L,
+                                    target_met = met[weights > 0], tolerance = tol)
+  if (!all(met)) {
+    warning("TKL missed an active target. Search exhausted for this draw. ",
+            "Check rmsea and cfi.", call. = FALSE)
   }
   out
 }
@@ -137,7 +133,7 @@ tkl_options <- function(x) {
   opts <- list(weights = c(1, 1), v_start = NULL, eps_start = NULL,
                v_bounds = c(.001, 1), eps_bounds = c(0, 1), NMinorFac = 50,
                WmaxLoading = NULL, NWmaxLoading = 2, debug = FALSE,
-               penalty = 1e6, optim_type = "optim", max_tries = 100,
+               penalty = 1e6, optim_type = "auto", eps = NULL, max_tries = 100,
                factr = 1e6, maxit = 5000, ncores = FALSE)
   if (!is.list(x) || (length(x) && is.null(names(x))) ||
       anyDuplicated(names(x)) || !all(names(x) %in% names(opts))) {
@@ -151,6 +147,7 @@ tkl_options <- function(x) {
       stop(name, " must have two increasing bounds in [0, 1].")
     }
   }
+  if (!is.null(opts$eps)) check_number(opts$eps, "eps", opts$eps_bounds[1], opts$eps_bounds[2])
   for (name in c("v_start", "eps_start")) {
     b <- opts[[sub("start", "bounds", name)]]
     if (!is.null(opts[[name]])) check_number(opts[[name]], name, b[1], b[2])
@@ -165,7 +162,7 @@ tkl_options <- function(x) {
   if (!isTRUE(opts$debug) && !isFALSE(opts$debug)) stop("Invalid debug.")
   if (!isTRUE(opts$ncores) && !isFALSE(opts$ncores)) check_number(opts$ncores, "ncores", 1, integer = TRUE)
   if (length(opts$optim_type) != 1L || !is.character(opts$optim_type) ||
-      !opts$optim_type %in% c("optim", "ga")) stop("Invalid optim_type.")
+      !opts$optim_type %in% c("auto", "optim", "ga")) stop("Invalid optim_type.")
   opts
 }
 
