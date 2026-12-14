@@ -22,19 +22,5 @@
 #' )$Sigma
 #' cfi(Sigma, Omega)
 cfi <- function(Sigma, Omega) {
-  if (!is.matrix(Sigma) | !is.matrix(Omega)) {
-    stop("Sigma and Omega must be matrices.", call. = F)
-  } else if (all.equal(Sigma, t(Sigma)) != TRUE) {
-    stop("Sigma must be a symmetric matrix.", call. = F)
-  } else if (all.equal(Omega, t(Omega)) != TRUE) {
-    stop("Omega must be a symmetric matrix.", call. = F)
-  } else if (all.equal(dim(Omega), dim(Sigma)) != TRUE) {
-    stop("Sigma and Omega must have the same dimensions.", call. = F)
-  }
-
-  p <- nrow(Sigma)
-  Ft <- log(det(Omega)) - log(det(Sigma)) +
-    sum(diag(Sigma %*% solve(Omega))) - p
-  cfi <- 1 - (Ft / -log(det(Sigma)))
-  cfi
+  fixed_values(Sigma, Omega, 1)$cfi
 }
