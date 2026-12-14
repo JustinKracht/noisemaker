@@ -66,3 +66,24 @@ test_that("low-rank minor factors work at large p and results reproduce", {
   expect_equal(x$rmsea, rmsea(x$RpopME, m$Rpop, 3))
   expect_equal(x$cfi, cfi(x$RpopME, m$Rpop))
 })
+
+test_that("unsafe starts and invalid solver output cannot escape the bounds", {
+  m <- fixture()
+  expect_error(tkl(m, .05, tkl_ctrl = list(v_bounds = c(1 - 1e-12, 1))), "safe")
+  expect_error(tkl(m, .05, tkl_ctrl = list(v_start = 1)), "safe")
+  local_mocked_bindings(tkl_search = function(loss, initial, ...) {
+    expect_equal(initial, c(.2, .1))
+    c(-.2, 0)
+  })
+  expect_error(tkl(m, .05, tkl_ctrl = list(v_start = .2, eps_start = .1)), "outside bounds")
+})
+
+test_that("debug mode forwards optimizer tracing controls", {
+  opt <- function(par, fn, method, lower, upper, control) {
+    expect_equal(control$trace, 5)
+    expect_equal(control$REPORT, 1)
+    list(par = par, convergence = 0)
+  }
+  expect_equal(tkl_search(sum, .2, NULL, 0, 1,
+                          tkl_options(list(debug = TRUE)), opt), .2)
+})

@@ -66,3 +66,20 @@ test_that("independent lavaan EFA agrees on the population discrepancy", {
     expect_equal(evaluate_fit(m, S, "refit")$discrepancy, f, tolerance = 1e-6)
   }
 })
+
+test_that("a worse solution is rejected even if the fitter reports success", {
+  m <- fixture()
+  local_mocked_bindings(refit_efa = function(...) {
+    list(uniquenesses = rep(1, 9), loadings = matrix(0, 9, 3), converged = TRUE)
+  })
+  expect_error(evaluate_fit(m, m$Rpop, "refit"), "worse")
+})
+
+test_that("near-singular correlations and boundary uniquenesses are explicit", {
+  m <- fixture(9, 1, loading = .9999)
+  expect_true(is.finite(evaluate_fit(m, m$Rpop)$rmsea))
+  expect_true(evaluate_fit(m, m$Rpop, "refit")$boundary)
+  m <- fixture()
+  m$loadings[1, ] <- c(1, 0, 0)
+  expect_error(evaluate_fit(m, m$Rpop), "Uniquenesses")
+})

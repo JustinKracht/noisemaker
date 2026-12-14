@@ -29,3 +29,23 @@ test_that("loss excludes disabled terms and handles perfect targets", {
   expect_true(is.finite(loss(.05, NULL, v = 1)))
   expect_error(loss(.05, NULL, v = 1, details = TRUE), "singular")
 })
+
+test_that("covariance CFI uses the diagonal independence model", {
+  O <- fixture()$Rpop
+  S <- fixture(loading = .5)$Rpop
+  D <- diag(seq_len(9))
+  expect_equal(cfi(D %*% S %*% D, D %*% O %*% D), cfi(S, O))
+})
+
+test_that("degenerate objective evaluations cannot be returned as solutions", {
+  score <- function(W, par = c(0, .2), details = FALSE) {
+    obj_func(par, diag(9), W, 9, rep(1, 9), 12, NULL, .95,
+             return_values = details)
+  }
+  expect_error(score(diag(9), c(-.1, .1)), "par")
+  expect_error(score(diag(8)), "Invalid W")
+  expect_true(is.finite(score(diag(9))))
+  expect_error(score(diag(9), details = TRUE), "undefined")
+  expect_true(is.finite(score(matrix(0, 9, 1))))
+  expect_error(score(matrix(0, 9, 1), details = TRUE), "zero row")
+})

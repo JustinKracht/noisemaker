@@ -8,7 +8,7 @@
 #' @param W (matrix) Matrix of provisional minor common factor loadings with
 #'   unit column variances.
 #' @param p (scalar) Number of variables.
-#' @param u (vector) Major common factor variances.
+#' @param u (vector) Uniquenesses after major factors.
 #' @param df (scalar) Model degrees of freedom.
 #' @param target_rmsea (scalar) Target RMSEA value.
 #' @param target_cfi (scalar) Target CFI value.
@@ -26,7 +26,7 @@
 #'
 #' @export
 
-obj_func <- function(par = c(v, eps),
+obj_func <- function(par,
                      Rpop, W, p, u, df,
                      target_rmsea, target_cfi,
                      weights = c(1, 1),
