@@ -53,47 +53,15 @@ noisemaker <- function(mod,
                        tkl_ctrl = list(),
                        wb_mod = NULL) {
 
-  if (is.null(target_rmsea) & is.null(target_cfi)) {
-    stop("Either target RMSEA or target CFI must be specified.",
-         call. = F)
+  if (missing(method)) method <- "TKL"
+  if (!is.character(method) || length(method) != 1L ||
+      !method %in% c("TKL", "CB", "WB")) {
+    stop("`method` must be TKL, CB or WB.")
   }
-  if (!is.numeric(target_rmsea) & !is.null(target_rmsea)) {
-    stop("Target RMSEA value must be a number or NULL.\n",
-         crayon::cyan("\u2139"), " You've specified a target RMSEA value of ",
-         target_rmsea, ".", call. = F)
-  }
-  if (!is.numeric(target_cfi) & !is.null(target_cfi)) {
-    stop("Target CFI value must be either a number or NULL.\n",
-         crayon::cyan("\u2139"), " You've specified a target CFI value of ",
-         target_cfi, ".", call. = F)
-  }
-  if (!is.null(target_rmsea)) {
-    if (target_rmsea < 0 | target_rmsea > 1) {
-      stop("The target RMSEA value must be a number between 0 and 1.\n",
-           crayon::cyan("\u2139"), " You've specified a target RMSEA value of ",
-           target_rmsea, ".", call. = F)
-    }
-  }
-  if (!is.null(target_cfi) & (method != "TKL")) {
-    stop(
-      "The TKL method must be used when a CFI value is specified.\n",
-      crayon::cyan("\u2139")," You've selected the ", method," method.\n",
-      crayon::cyan("\u2139")," You've specified a target CFI value of ",
-      target_cfi, "."
-    )
-  }
-  if (!(method %in% c("TKL", "WB", "CB"))) {
-    stop("`method` must be `TKL`, `CB`, or `WB`.\n",
-         crayon::cyan("\u2139"), " You've specified ",
-         method, " as `method`.", call. = F)
-  }
-  if (!(is.list(mod)) |
-      is.null(mod$loadings) |
-      is.null(mod$Phi) |
-      is.null(mod$Rpop)) {
-    stop("`mod` must be a valid `simFA()` model object.", call. = F)
-  }
-  if (mod$cn$ModelError$ModelError == TRUE) {
+  check_targets(target_rmsea, target_cfi)
+  if (!is.null(target_cfi) && method != "TKL") stop("Only TKL supports target_cfi.")
+  mod <- check_model(mod)
+  if (isTRUE(mod$cn$ModelError$ModelError)) {
     warning(paste0("The `simFA()` object you provided includes model error",
                    " parameters that will be ignored by this function."))
   }

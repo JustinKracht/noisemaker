@@ -52,22 +52,13 @@ wb <- function(mod,
                wb_mod = NULL,
                adjust_target = TRUE) {
 
-  if (!(is.list(mod)) |
-      is.null(mod$loadings) |
-      is.null(mod$Phi) |
-      is.null(mod$Rpop)) {
-    stop("`mod` must be a valid `simFA()` model object.", call. = F)
+  mod <- check_model(mod)
+  check_number(target_rmsea, "target_rmsea", 0, 1)
+  if (!is.logical(adjust_target) || length(adjust_target) != 1L || is.na(adjust_target)) {
+    stop("adjust_target must be TRUE or FALSE.")
   }
-  if (target_rmsea < 0 | target_rmsea > 1) {
-    stop("The target RMSEA value must be a number between 0 and 1.\n",
-         crayon::cyan("\u2139"), " You've specified a target RMSEA value of ",
-         target_rmsea, ".", call. = F)
-  }
-  if (!is.null(wb_mod)) {
-    if (is(wb_mod)[1] != "lm") {
-      stop("`wb_mod` must be an object of class `lm`.", call. = F)
-    }
-  }
+  if (!is.null(wb_mod) && !is(wb_mod, "lm")) stop("wb_mod must be an lm object.")
+  if (target_rmsea == 0) return(list(Sigma = mod$Rpop, m = Inf))
 
   if (is.null(wb_mod) & (adjust_target == TRUE)) {
     if (target_rmsea >= 0.095) {
@@ -86,6 +77,7 @@ wb <- function(mod,
     )
   }
 
+  check_number(target_rmsea, "calibrated target_rmsea", sqrt(.Machine$double.xmin), 1)
   v <- target_rmsea^2
   m <- v^-1 # m is the precision parameter, Wu and Browne (2015), p. 576
 

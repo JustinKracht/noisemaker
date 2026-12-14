@@ -33,36 +33,11 @@
 #' noisemaker(mod, method = "WB", target_rmsea = 0.05, wb_mod = wb_mod)
 
 get_wb_mod <- function(mod, n = 50, values = 10, lower = .01, upper = .095) {
-  # Check arguments
-  if (!(is.list(mod))) {
-    stop("`mod` must be a valid `simFA()` model object.", call. = F)
-  }
-  if (is.null(mod$loadings) |
-      is.null(mod$Phi) |
-      is.null(mod$Rpop)) {
-    stop("`mod` must be a valid `simFA()` model object.", call. = F)
-  }
-  if (length(n) != 1L | !is.numeric(n) | n <= 0) {
-    stop("`n` must be a number greater than zero.\n",
-         crayon::cyan("\u2139"), " You've specified an `n` value of ",
-         n, ".", call. = F)
-  }
-  if (length(values) != 1L | !is.numeric(values) | values < 2) {
-    stop("`values` must be a number greater than two.\n",
-         crayon::cyan("\u2139"), " You've specified a `values` value of ",
-         values, ".", call. = F)
-  }
-  if (length(lower) != 1L | !is.numeric(lower) | lower <= 0) {
-    stop("`lower` must be a number greater than zero.\n",
-         crayon::cyan("\u2139"), " You've specified a `lower` value of ",
-         lower, ".", call. = F)
-  }
-  if (length(upper) != 1L | !is.numeric(upper)) {
-    stop("`upper` must be a number.\n",
-         crayon::cyan("\u2139"), " You've specified an `upper` value of ",
-         upper, ".", call. = F)
-  }
-
+  mod <- check_model(mod)
+  check_number(n, "n", 1, integer = TRUE)
+  check_number(values, "values", 3, integer = TRUE)
+  check_number(lower, "lower", 0)
+  check_number(upper, "upper", 0)
   k <- ncol(mod$loadings)
   Omega <- mod$Rpop
   p <- nrow(Omega)
@@ -77,8 +52,9 @@ get_wb_mod <- function(mod, n = 50, values = 10, lower = .01, upper = .095) {
     upper <- max_target_rmsea - 0.05 * max_target_rmsea
   }
 
+  if (lower <= 0 || lower >= upper) stop("Require 0 < lower < upper after clipping.")
+  efa_df(p, k)
   rmsea_values <- seq(lower, upper, length.out = values)
-
   rmsea_medians <- sapply(
     X = rmsea_values,
     FUN = function(target_rmsea,
