@@ -19,12 +19,15 @@ single_target <- function(score, lo, hi, scan, maxit) {
 
 joint_target <- function(loss, lower, upper, initial, maxit) {
   # Stable ordering breaks ties by lower epsilon and then lower v.
+  # A failed refit excludes that candidate. The selected point is
+  # evaluated again with full diagnostics before it can be returned.
+  objective <- function(x) tryCatch(loss(x), error = function(e) 1e20)
   grid <- expand.grid(v = seq(lower[1], upper[1], length.out = 5),
                       eps = seq(lower[2], upper[2], length.out = 5))
   candidates <- rbind(as.matrix(grid), initial)
-  values <- apply(candidates, 1, loss)
+  values <- apply(candidates, 1, objective)
   for (i in order(values)[1:3]) {
-    opt <- stats::nlminb(candidates[i, ], loss, lower = lower, upper = upper,
+    opt <- stats::nlminb(candidates[i, ], objective, lower = lower, upper = upper,
                          control = list(iter.max = maxit, rel.tol = 1e-14, x.tol = 1e-11))
     candidates <- rbind(candidates, opt$par)
     values <- c(values, opt$objective)

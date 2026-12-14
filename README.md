@@ -153,7 +153,7 @@ noisemaker(mod, method = "TKL",
 
 ## Compare fixed and refitted population fit
 
-Generation and default scoring use the original model matrix. To see how
+By default, generation and scoring use the original model matrix. To see how
 much error a new exploratory factor analysis can absorb, score the same
 draw twice. Both scores use EFA degrees of freedom.
 
@@ -166,3 +166,17 @@ rbind(evaluate_fit(mod, draw$Sigma),
 
 Refitting uses two deterministic ML starts. Check the boundary flag before
 interpreting the result. The diagnostic leaves the draw and its target unchanged.
+
+To target the refitted RMSEA during generation, pass `fit = "refit"` to
+`noisemaker()`. TKL fixes epsilon at .2 for a single target unless you
+supply `tkl_ctrl = list(eps = ...)`. Compare the results with your previous
+simulation design because this changes the minor-loading distribution.
+
+For WB, the target is a distribution median. Reuse a calibration when the
+model, target and fit convention stay the same.
+
+```r
+cal <- calibrate_wb(mod, .05)
+draw <- noisemaker(mod, "WB", .05, wb_mod = cal)
+cal$history
+```

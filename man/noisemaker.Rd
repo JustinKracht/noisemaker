@@ -10,7 +10,8 @@ noisemaker(
   target_rmsea = 0.05,
   target_cfi = NULL,
   tkl_ctrl = list(),
-  wb_mod = NULL
+  wb_mod = NULL,
+  fit = "fixed"
 )
 }
 \arguments{
@@ -25,16 +26,16 @@ noisemaker(
 \item{tkl_ctrl}{(list) A control list containing the following TKL-specific
 arguments. See the \code{\link{tkl}} help file for more details.}
 
-\item{wb_mod}{(\code{lm} object) An optional \code{\link[stats]{lm}} object used
-to find a target RMSEA value that results in solutions with RMSEA values
-close to the desired value. Note that if no \code{wb_mod} is provided, a model
-will be estimated at run time. If many population correlation matrices are
-going to be simulated using the same model, it will be considerably faster
-to estimate \code{wb_mod} ahead of time. See also \code{\link{get_wb_mod}}.}
+\item{wb_mod}{A reusable \code{\link[=calibrate_wb]{calibrate_wb()}} result or legacy fixed-fit regression.}
+
+\item{fit}{Use \code{"fixed"} (default) for the generating model or \code{"refit"}
+for ML EFA. This choice controls both generation and reported indices.
+WB targets a distribution median, so individual draws vary.}
 }
 \value{
 A list containing \eqn{\Sigma}, RMSEA and CFI values, and the TKL
-parameters (if applicable).
+parameters (if applicable). The diagnostics attribute records the fit
+convention and any solver or calibration details.
 }
 \description{
 This tool lets the user generate a population correlation matrix with model

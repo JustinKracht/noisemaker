@@ -14,15 +14,14 @@
 #' @param target_cfi (scalar) Target CFI value.
 #' @param tkl_ctrl (list) A control list containing the following TKL-specific
 #'   arguments. See the \code{\link{tkl}} help file for more details.
-#' @param wb_mod (`lm` object) An optional \code{\link[stats]{lm}} object used
-#'   to find a target RMSEA value that results in solutions with RMSEA values
-#'   close to the desired value. Note that if no `wb_mod` is provided, a model
-#'   will be estimated at run time. If many population correlation matrices are
-#'   going to be simulated using the same model, it will be considerably faster
-#'   to estimate `wb_mod` ahead of time. See also \code{\link{get_wb_mod}}.
+#' @param wb_mod A reusable [calibrate_wb()] result or legacy fixed-fit regression.
+#' @param fit Use `"fixed"` (default) for the generating model or `"refit"`
+#'   for ML EFA. This choice controls both generation and reported indices.
+#'   WB targets a distribution median, so individual draws vary.
 #'
 #' @return A list containing \eqn{\Sigma}, RMSEA and CFI values, and the TKL
-#'   parameters (if applicable).
+#'   parameters (if applicable). The diagnostics attribute records the fit
+#'   convention and any solver or calibration details.
 #' @export
 #'
 #' @examples
@@ -51,7 +50,8 @@ noisemaker <- function(mod,
                        target_rmsea = 0.05,
                        target_cfi = NULL,
                        tkl_ctrl = list(),
-                       wb_mod = NULL) {
+                       wb_mod = NULL, fit = "fixed") {
+  check_fit(fit)
 
   if (missing(method)) method <- "TKL"
   if (!is.character(method) || length(method) != 1L ||
@@ -75,35 +75,25 @@ noisemaker <- function(mod,
                    eps = NA,
                    W = NA)
 
-  k <- ncol(mod$loadings) # number of major factors
-
-  if (method == "WB") {
-    wb_out <- wb(mod = mod,
-              target_rmsea = target_rmsea,
-              wb_mod = wb_mod)
-    out_list$Sigma <- wb_out$Sigma
-    out_list$rmsea <- rmsea(out_list$Sigma, mod$Rpop, k)
-    out_list$cfi <- cfi(out_list$Sigma, mod$Rpop)
-    out_list$m <- wb_out$m
-  } else if (method == "CB") {
-    out_list$Sigma <- cb(mod = mod,
-                         target_rmsea = target_rmsea)
-    out_list$rmsea <- rmsea(out_list$Sigma, mod$Rpop, k)
-    out_list$cfi <- cfi(out_list$Sigma, mod$Rpop)
-  } else if (method == "TKL") {
-    tkl_out <- tkl(mod = mod,
-                   target_rmsea = target_rmsea,
-                   target_cfi = target_cfi,
-                   tkl_ctrl = tkl_ctrl)
-
-    out_list$Sigma <- tkl_out$RpopME
-    out_list$rmsea <- tkl_out$rmsea
-    out_list$cfi <- tkl_out$cfi
-    out_list$v <- tkl_out$v
-    out_list$eps <- tkl_out$eps
-    out_list$W <- tkl_out$W
-    out_list$fn_value <- tkl_out$fn_value
+  diagnostics <- list(fit = fit)
+  if (method == "TKL") {
+    result <- tkl(mod, target_rmsea, target_cfi, tkl_ctrl, fit)
+    out_list$Sigma <- result$RpopME
+    fields <- c("rmsea", "cfi", "v", "eps", "W", "fn_value")
+    out_list[fields] <- result[fields]
+    diagnostics$solver <- attr(result, "diagnostics")
+  } else {
+    if (method == "WB") {
+      result <- wb(mod, target_rmsea, wb_mod, fit = fit)
+      out_list$Sigma <- result$Sigma
+      out_list$m <- result$m
+      diagnostics$calibration <- attr(result, "diagnostics")
+    } else {
+      out_list$Sigma <- cb(mod, target_rmsea, fit)
+    }
+    scores <- evaluate_fit(mod, out_list$Sigma, fit)
+    out_list$rmsea <- scores$rmsea
+    out_list$cfi <- scores$cfi
   }
-
-  out_list
+  structure(out_list, diagnostics = diagnostics)
 }
