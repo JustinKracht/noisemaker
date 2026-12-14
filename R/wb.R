@@ -51,13 +51,18 @@ wb <- function(mod,
     m <- predicted^-2
   } else {
     if (is.null(wb_mod)) wb_mod <- calibrate_wb(mod, target_rmsea, fit)
-    if (!inherits(wb_mod, "wb_calibration") || !identical(wb_mod$omega, mod$Rpop) ||
-        wb_mod$k != ncol(mod$loadings) || wb_mod$target != target_rmsea ||
-        wb_mod$fit != fit) stop("wb_mod must match the model, target and fit.")
+    check_calibration(wb_mod, mod, target_rmsea, fit)
     calibration <- wb_mod
     m <- wb_mod$m
   }
   check_number(m, "WB precision", nrow(mod$Rpop))
   S <- stats::cov2cor(iw_draw(chol(mod$Rpop), m))
   structure(list(Sigma = S, m = m), diagnostics = calibration)
+}
+
+check_calibration <- function(wb_mod, mod, target_rmsea, fit) {
+  if (!inherits(wb_mod, "wb_calibration") || !identical(wb_mod$omega, mod$Rpop) ||
+      wb_mod$k != ncol(mod$loadings) || wb_mod$target != target_rmsea ||
+      wb_mod$fit != fit) stop("wb_mod must match the model, target and fit.")
+  check_number(wb_mod$m, "WB precision", nrow(mod$Rpop))
 }

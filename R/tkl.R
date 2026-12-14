@@ -114,7 +114,9 @@ tkl <- function(mod,
     out <- loss(par, TRUE)
     if (!loading_violation(out$W, ctrl$WmaxLoading, ctrl$NWmaxLoading)) break
     if (attempt == attempts) {
-      stop("Loading constraint search exhausted after ", attempts, " rejected draws.")
+      stop(errorCondition(
+        sprintf("Loading constraint search exhausted after %d rejected draws.", attempts),
+        attempts = attempts, class = "loading_exhausted"))
     }
   }
   tol <- if (!auto) .001 else if (fit == "fixed") 1e-6 else 1e-5
