@@ -44,6 +44,8 @@ prepare_generation <- function(mod, method, rmsea, cfi, n, fit, on_error) {
   if (!is.null(cfi) && method$name != "TKL") stop("Only method_tkl() supports CFI.")
   if (method$name == "TKL") {
     ctrl <- method$control
+    bounds <- tkl_options(ctrl)$v_bounds
+    if (bounds[1] >= 1 - 1e-10) stop("No numerically safe v within v_bounds.")
     if (!is.null(rmsea) && !is.null(cfi)) {
       if (!is.null(ctrl$eps)) stop("Joint targets require free epsilon.")
       if (xor(rmsea == 0, cfi == 1)) stop("Inconsistent perfect-fit targets.")
@@ -79,11 +81,8 @@ generate_chunk <- function(spec, ids, call) {
     draw <- tryCatch(withCallingHandlers(
       noisemaker(model, method$name, spec$rmsea, spec$cfi, method$control,
                  method$calibration, spec$fit),
-      warning = function(w) {
-        # The batch API checks per-index status below instead of accepting
-        # the legacy best-effort result.
-        if (startsWith(conditionMessage(w), "TKL missed")) invokeRestart("muffleWarning")
-      }), error = identity)
+      tkl_target_missed = function(w) invokeRestart("muffleWarning")
+    ), error = identity)
     reason <- NULL
     if (inherits(draw, "error")) {
       reason <- conditionMessage(draw)

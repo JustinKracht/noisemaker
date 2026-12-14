@@ -48,7 +48,8 @@ as_fa_model <- function(x) {
 
 #' @export
 print.fa_model <- function(x, ...) {
-  cat(sprintf("<fa_model> %d items, %d factors, %d EFA degrees of freedom\n",
-              nrow(x$loadings), ncol(x$loadings), x$df))
+  k <- ncol(x$loadings)
+  cat(sprintf("<fa_model> %d items, %d %s, %d EFA degrees of freedom\n",
+              nrow(x$loadings), k, ngettext(k, "factor", "factors"), x$df))
   invisible(x)
 }

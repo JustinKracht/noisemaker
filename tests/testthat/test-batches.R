@@ -105,3 +105,27 @@ test_that("extra refit scores are opt-in, labelled, and isolated from draw error
   expect_error(fit_indices(m), "noisy_cor")
   expect_error(fit_indices(x, 1), "refit")
 })
+
+test_that("configuration errors never become missing draws and unrelated warnings surface", {
+  m <- fixture()
+  expect_error(add_model_error(m, method_tkl(v_bounds = c(1 - 1e-12, 1)),
+                               .05, on_error = "keep"), "safe")
+  original <- noisemaker
+  local_mocked_bindings(noisemaker = function(...) {
+    warning("TKL missed unrelated diagnostic")
+    original(...)
+  })
+  expect_warning(add_model_error(m, method_cb(), .05), "unrelated diagnostic")
+})
+
+test_that("omitted and explicit fixed scoring consume the same RNG stream", {
+  m <- fungible::simFA(Seed = 42)
+  for (method in list(method_tkl(), method_cb(), method_wb(pilot = 16, max_pilot = 16))) {
+    run <- function(...) {
+      set.seed(404)
+      x <- add_model_error(m, method, .05, n = 2, ...)
+      list(as.array(x), fit_indices(x), .Random.seed)
+    }
+    expect_identical(run(), run(fit = "fixed"))
+  }
+})

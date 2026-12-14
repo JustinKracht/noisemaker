@@ -125,8 +125,9 @@ tkl <- function(mod,
   attr(out, "diagnostics") <- list(fit = fit, rejected = attempt - 1L,
                                     target_met = met[weights > 0], tolerance = tol)
   if (!all(met)) {
-    warning("TKL missed an active target. Search exhausted for this draw. ",
-            "Check rmsea and cfi.", call. = FALSE)
+    warning(warningCondition(
+      "TKL missed an active target. Search exhausted for this draw. Check rmsea and cfi.",
+      class = "tkl_target_missed"))
   }
   out
 }
