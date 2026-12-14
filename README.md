@@ -118,3 +118,16 @@ loadings relative to the older two-parameter optimization. For
 compatibility, use the legacy function with
 `tkl_ctrl = list(optim_type = "optim")`. Reuse a WB batch’s `x$method`
 for the same model, target and fit convention to avoid recalibration.
+
+### Using noisemaker alongside fungible
+
+The [CRAN source for fungible
+2.4.8](https://cran.r-project.org/src/contrib/fungible_2.4.8.tar.gz)
+exports nine names also present here. Use `fungible::simFA()` for
+population models and explicit calls such as `noisemaker::noisemaker()`
+when you need the legacy interface. The batch interface has distinct
+names.
+
+See [NEWS](NEWS.md) for changes to the distribution of simulated errors
+and [validation instructions](tools/README.md) for the reproducible
+studies.
