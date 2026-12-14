@@ -209,3 +209,65 @@ draw$rmsea
 ```
 
 Omitting `wb_mod` runs calibration again. Existing regression models from `get_wb_mod()` remain supported for fixed fit.
+
+# Running a simulation study
+
+The batch interface accepts the same population model used above. It stores one matrix per slice of an array. Each diagnostics row has a matching draw number.
+
+```{r batch-example}
+set.seed(42)
+population <- as_fa_model(mod)
+batch <- add_model_error(population, method_tkl(n_minor = 50),
+                         rmsea = .05, n = 10)
+batch
+dim(as.array(batch))
+batch[[1]][1:3, 1:3]
+head(fit_indices(batch))
+```
+
+## Targeting versus measuring refit
+
+The default compares the generated matrix with the original population model. Asking for more diagnostics leaves generation unchanged. In the next example, each pair of RMSEA values comes from a single matrix.
+
+```{r extra-scores}
+paired <- fit_indices(batch, refit = TRUE)
+paired[, c(".draw", "rmsea", "refit_rmsea", "refit_error")]
+```
+
+To use the EFA refit inside the solver, set the fit convention during generation.
+
+```{r refitted-target}
+refitted <- add_model_error(population, method_tkl(), rmsea = .05,
+                             n = 3, fit = "refit")
+fit_indices(refitted)
+```
+
+## Retaining failures
+
+Here the allowed variance is deliberately too small to hit the requested RMSEA. The package stops on the first failure by default. With `on_error = "keep"`, inspect the failure reasons before summarizing the successful draws. A missed TKL target can have diagnostic scores for its candidate even though the stored matrix is missing.
+
+```{r retained}
+limited <- add_model_error(population, method_tkl(v_bounds = c(.001, .002)),
+                           rmsea = .2, n = 3, on_error = "keep")
+fit_indices(limited)[, c(".draw", "converged", "attempts", "reason")]
+all(is.na(limited[[1]]))
+```
+
+## Processing draws in chunks
+
+WB calibration uses random draws before the first matrix is generated. The same calibration applies across chunk boundaries. The callback below keeps only the fit rows, so it can discard each matrix array after processing. Chunk positions start at one and the `.draw` column continues across the full study.
+
+```{r streaming}
+set.seed(42)
+pieces <- list()
+collect <- function(chunk) {
+  pieces[[length(pieces) + 1L]] <<- fit_indices(chunk)
+}
+resolved <- walk_model_error(population, method_wb(wb_mod), rmsea = .05,
+                             n = 20, chunk_size = 6, callback = collect)
+scores <- do.call(rbind, pieces)
+stopifnot(identical(scores$.draw, 1:20))
+median(scores$rmsea)
+```
+
+For a subsequent batch with the same model, target and fit convention, pass `resolved` as the method. If you need identical results across chunk sizes, keep the callback free of random-number generation.
