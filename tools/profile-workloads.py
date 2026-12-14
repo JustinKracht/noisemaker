@@ -16,6 +16,7 @@ if sys.platform not in ("darwin", "linux"):
 out = Path(sys.argv[1]).resolve()
 out.mkdir(parents=True, exist_ok=True)
 baseline = "68126c5"
+prior = "7b51b93"
 cases = [("TKL", 15, 100, "fixed"), ("CB", 15, 25, "fixed"),
          ("WB", 15, 250, "fixed"), ("TKL", 60, 50, "fixed"),
          ("CB", 60, 20, "fixed"), ("WB", 60, 100, "fixed"),
@@ -43,16 +44,22 @@ def write(name, rows):
 
 summary, profile = [], []
 with TemporaryDirectory() as tmp:
-    old = Path(tmp) / "old"
-    old.mkdir()
-    files = subprocess.check_output(["git", "ls-tree", "-r", "--name-only",
-                                     baseline, "R/"], text=True).splitlines()
-    for file in files:
-        if file.endswith(".R"):
-            (old / Path(file).name).write_bytes(
-                subprocess.check_output(["git", "show", f"{baseline}:{file}"]))
+    sources = {}
+    for rev in [baseline, prior]:
+        old = Path(tmp) / rev
+        old.mkdir()
+        files = subprocess.check_output(["git", "ls-tree", "-r", "--name-only",
+                                         rev, "R/"], text=True).splitlines()
+        for file in files:
+            if file.endswith(".R"):
+                (old / Path(file).name).write_bytes(
+                    subprocess.check_output(["git", "show", f"{rev}:{file}"]))
+        sources[rev] = old
     for index, case in enumerate(cases):
-        versions = [(old, baseline), ("R", "current")] if index < 3 else [("R", "current")]
+        versions = [(sources[baseline], baseline)] if index < 3 else []
+        if case[0] == "CB":
+            versions.append((sources[prior], prior))
+        versions.append(("R", "current"))
         for source, version in versions:
             print(version, case, flush=True)
             for stage in ("measure", "profile"):
@@ -62,7 +69,8 @@ with TemporaryDirectory() as tmp:
                     rows = list(csv.DictReader(f))
                 if stage == "measure":
                     summary.append(dict(rows[0], peak_rss_mib=rss))
-                    write("workloads.csv", summary)
                 else:
                     profile.extend(rows)
-                    write("profile.csv", profile)
+
+write("workloads.csv", summary)
+write("profile.csv", profile)

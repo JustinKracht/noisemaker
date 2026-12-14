@@ -17,7 +17,7 @@ mod$h2 <- rep(.36, p)
 mod$cn <- list(ModelError = list(ModelError = FALSE))
 target <- .05
 run <- function(n) {
-  if (version == "current") {
+  if (version != "68126c5") {
     mode <- switch(method, TKL = method_tkl(), CB = method_cb(), WB = method_wb())
     batch <- add_model_error(mod, mode, target, n = n, fit = fit, on_error = "keep")
     return(list(sigma = batch$sigma, scores = batch$fit))
@@ -50,11 +50,21 @@ if (stage == "profile") {
   Rprof(NULL)
   prof <- summaryRprof(path)
   top <- prof$by.self
-  top <- head(top, 20)
+  top <- top[seq_len(nrow(top)) <= 20 | top$total.pct >= 50, , drop = FALSE]
   result <- data.frame(info[rep(1, nrow(top)), ], function_name = rownames(top), top,
                        sampled_seconds = prof$sampling.time)
 } else {
-  elapsed <- system.time(x <- run(n), gcFirst = FALSE)
+  times <- numeric(3)
+  warnings <- character()
+  for (trial in 1:3) {
+    set.seed(seed)
+    invisible(gc())
+    times[trial] <- system.time(x <- withCallingHandlers(run(n), warning = function(w) {
+      if (trial == 1) warnings <<- c(warnings, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }), gcFirst = FALSE)["elapsed"]
+    if (trial < 3) rm(x)
+  }
   scores <- x$scores
   ok <- scores$converged & is.finite(scores$rmsea) & is.finite(scores$cfi)
   q <- function(x) quantile(x[ok], c(.05, .5, .95), names = FALSE)
@@ -62,7 +72,8 @@ if (stage == "profile") {
   cfi_q <- q(scores$cfi)
   tol <- if (fit == "fixed") 1e-6 else 1e-5
   misses <- if (method == "WB") NA else sum(abs(scores$rmsea[ok] - target) > tol)
-  result <- data.frame(info, seconds = unname(elapsed["elapsed"]),
+  result <- data.frame(info, seconds = median(times), fastest = min(times), slowest = max(times),
+                       warnings = length(warnings), messages = paste(unique(warnings), collapse = " | "),
                        failures = sum(!ok), failure_rate = mean(!ok), misses,
                        rmsea05 = r[1], rmsea50 = r[2], rmsea95 = r[3],
                        cfi05 = cfi_q[1], cfi50 = cfi_q[2], cfi95 = cfi_q[3],
