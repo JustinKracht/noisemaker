@@ -1,4 +1,4 @@
-# noisemaker development version
+# noisemaker 0.0.0.9000
 
 ## Migrating simulation studies
 
