@@ -62,8 +62,17 @@ prepare_generation <- function(mod, method, rmsea, cfi, n, fit, on_error) {
       method$calibration <- calibrate_wb(mod, rmsea, fit, method$pilot, method$max_pilot)
     }
   }
-  list(model = mod, method = method, rmsea = rmsea, cfi = cfi,
+  projection <- if (method$name == "CB" && rmsea > 0) cb_projection(mod, fit)
+  list(model = mod, method = method, rmsea = rmsea, cfi = cfi, projection = projection,
        fit = fit, on_error = on_error, n = n)
+}
+
+generate_draw <- function(spec) {
+  if (!is.null(spec$projection)) {
+    return(cb_sample(spec$model, spec$rmsea, spec$fit, spec$model$df, spec$projection))
+  }
+  noisemaker(spec$model, spec$method$name, spec$rmsea, spec$cfi,
+             spec$method$control, spec$method$calibration, spec$fit)
 }
 
 generate_chunk <- function(spec, ids, call) {
@@ -79,8 +88,7 @@ generate_chunk <- function(spec, ids, call) {
   reasons <- rep(NA_character_, n)
   for (j in seq_along(ids)) {
     draw <- tryCatch(withCallingHandlers(
-      noisemaker(model, method$name, spec$rmsea, spec$cfi, method$control,
-                 method$calibration, spec$fit),
+      generate_draw(spec),
       tkl_target_missed = function(w) invokeRestart("muffleWarning")
     ), error = identity)
     reason <- NULL

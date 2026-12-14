@@ -24,8 +24,14 @@ cb <- function(mod, target_rmsea, fit = "fixed") {
   df <- efa_df(nrow(O), ncol(mod$loadings))
   if (target_rmsea == 0) return(O)
 
-  V <- chol(O)
-  E <- cb_direction(mod, V, fit == "refit")
+  projection <- cb_projection(mod, fit)
+  cb_sample(mod, target_rmsea, fit, df, projection)$Sigma
+}
+
+cb_sample <- function(mod, target_rmsea, fit, df, projection) {
+  O <- mod$Rpop
+  V <- projection$V
+  E <- cb_direction(projection)
   # Eigenvalues of V^-T E V^-1 give both the admissible interval and
   # the exact fixed discrepancy along this ray.
   left <- forwardsolve(t(V), E)
@@ -40,17 +46,22 @@ cb <- function(mod, target_rmsea, fit = "fixed") {
   kappa <- stats::uniroot(discrepancy, c(0, upper), tol = 1e-13)$root
   S <- O + kappa * E
   diag(S) <- 1
-  actual <- evaluate_fit(mod, S, fit)$rmsea
+  score <- evaluate_fit(mod, S, fit)
+  actual <- score$rmsea
   if (abs(actual - target_rmsea) > 1e-6) {
     stop("CB target missed after scoring. Requested ", target_rmsea, ", obtained ", actual, ".")
   }
-  S
+  list(Sigma = S, rmsea = actual, cfi = score$cfi, v = NA_real_,
+       eps = NA_real_, m = NA_real_)
 }
 
-cb_direction <- function(mod, V, efa) {
+# Only the final random residual varies across a batch. Keep the QR
+# factorization local to the generation call and out of the result.
+cb_projection <- function(mod, fit) {
+  V <- chol(mod$Rpop)
+  efa <- fit == "refit"
   L <- mod$loadings
   p <- nrow(L)
-  k <- ncol(L)
   P <- chol2inv(V)
   PL <- P %*% L
   # Each derivative is a symmetric outer product. Weight off-diagonals
@@ -68,10 +79,14 @@ cb_direction <- function(mod, V, efa) {
     weight * (A[i, h] * B[j, h] + B[i, h] * A[j, h])
   }, numeric(length(i)))
   # Rank-revealing QR removes rotational redundancy without normal equations.
-  basis <- qr(jacobian, tol = 1e-9)
-  residual <- qr.resid(basis, stats::rnorm(length(i)))
+  list(V = V, basis = qr(jacobian, tol = 1e-9), ix = ix)
+}
+
+cb_direction <- function(projection) {
+  p <- nrow(projection$V)
+  residual <- qr.resid(projection$basis, stats::rnorm(nrow(projection$ix)))
   E <- matrix(0, p, p)
-  E[ix] <- residual
+  E[projection$ix] <- residual
   diag(E) <- 0
   E + t(E)
 }

@@ -33,9 +33,9 @@ test_that("callbacks and configuration errors stop even under keep", {
 })
 
 test_that("failures retain absolute indices across chunk boundaries", {
-  original <- noisemaker
+  original <- generate_draw
   calls <- 0L
-  local_mocked_bindings(noisemaker = function(...) {
+  local_mocked_bindings(generate_draw = function(...) {
     calls <<- calls + 1L
     if (calls == 3) stop("third simulated failure")
     original(...)

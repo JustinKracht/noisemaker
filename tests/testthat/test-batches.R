@@ -110,8 +110,8 @@ test_that("configuration errors never become missing draws and unrelated warning
   m <- fixture()
   expect_error(add_model_error(m, method_tkl(v_bounds = c(1 - 1e-12, 1)),
                                .05, on_error = "keep"), "safe")
-  original <- noisemaker
-  local_mocked_bindings(noisemaker = function(...) {
+  original <- generate_draw
+  local_mocked_bindings(generate_draw = function(...) {
     warning("TKL missed unrelated diagnostic")
     original(...)
   })

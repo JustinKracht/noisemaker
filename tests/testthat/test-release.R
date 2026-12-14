@@ -55,3 +55,30 @@ test_that("CFI-only and feasible joint targets meet both absolute tolerances", {
     expect_lte(abs(b$fit$cfi - target), tol)
   }
 })
+
+test_that("one CB projection serves all chunks without changing seeded matrices", {
+  m <- as_fa_model(fixture(15))
+  prepare <- cb_projection
+  calls <- 0L
+  local_mocked_bindings(cb_projection = function(...) {
+    calls <<- calls + 1L
+    prepare(...)
+  })
+  for (fit in c("fixed", "refit")) {
+    set.seed(204)
+    reference <- replicate(5, cb(m, .05, fit))
+    state <- .Random.seed
+    calls <- 0L
+    set.seed(204)
+    walk_model_error(m, method_cb(), .05, fit = fit, n = 5, chunk_size = 2,
+                     callback = function(x) {
+                       expect_identical(unname(x$sigma), reference[, , x$fit$.draw, drop = FALSE])
+                       expect_null(x$method$projection)
+                     })
+    expect_identical(calls, 1L)
+    expect_identical(.Random.seed, state)
+  }
+  calls <- 0L
+  expect_identical(as.matrix(add_model_error(m, method_cb(), 0)), m$Rpop)
+  expect_identical(calls, 0L)
+})
