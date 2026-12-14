@@ -2,6 +2,7 @@
 
 export(cb)
 export(cfi)
+export(evaluate_fit)
 export(get_wb_mod)
 export(noisemaker)
 export(obj_func)

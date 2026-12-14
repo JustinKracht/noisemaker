@@ -14,8 +14,8 @@
 #'
 #' @param mod A `fungible::simFA()` model object.
 #' @param n The number of times to evaluate `wb()` at each point.
-#' @param values The number of target RMSEA values to evaluate between 0.02 and
-#'   0.1.
+#' @param values The number of target RMSEA values to evaluate from lower to upper.
+#'   At least three points are required for quadratic calibration.
 #' @param lower (scalar) The smallest target RMSEA value to use.
 #' @param upper (scalar) The largest target RMSEA value to use.
 #'
@@ -42,7 +42,7 @@ get_wb_mod <- function(mod, n = 50, values = 10, lower = .01, upper = .095) {
   Omega <- mod$Rpop
   p <- nrow(Omega)
 
-  # WB requires m < p; calculate upper bound
+  # WB requires m >= p; calculate upper bound
   # (1 / target_rmsea^2) > p means that target_rmsea < 1 / sqrt(p)
   max_target_rmsea <- 1 / sqrt(p)
   if (upper >= max_target_rmsea) {
@@ -71,6 +71,6 @@ get_wb_mod <- function(mod, n = 50, values = 10, lower = .01, upper = .095) {
     k = k
   )
 
-  m1 <- stats::lm(rmsea_values ~ poly(rmsea_medians, 2))
+  m1 <- stats::lm(rmsea_values ~ stats::poly(rmsea_medians, 2))
   m1
 }

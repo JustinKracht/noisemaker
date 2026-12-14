@@ -46,10 +46,9 @@ and Browne (1992)](https://doi-org.ezp1.lib.umn.edu/10.1007/BF02295424).
 
 ``` r
 library(noisemaker)
-library(fungible)
 
 # Generate a simple factor model with two factors and six items
-mod <- simFA(Model = list(NFac = 2, NItemPerFac = 3),
+mod <- fungible::simFA(Model = list(NFac = 2, NItemPerFac = 3),
              Seed = 42)
 
 (Omega <- mod$Rpop) # the model-implied correlation matrix
@@ -151,3 +150,19 @@ noisemaker(mod, method = "TKL",
 #> $eps
 #> [1] 0.4196303
 ```
+
+## Compare fixed and refitted population fit
+
+Generation and default scoring use the original model matrix. To see how
+much error a new exploratory factor analysis can absorb, score the same
+draw twice. Both scores use EFA degrees of freedom.
+
+```r
+set.seed(42)
+draw <- noisemaker(mod)
+rbind(evaluate_fit(mod, draw$Sigma),
+      evaluate_fit(mod, draw$Sigma, fit = "refit"))
+```
+
+Refitting uses two deterministic ML starts. Check the boundary flag before
+interpreting the result. The diagnostic leaves the draw and its target unchanged.

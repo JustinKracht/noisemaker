@@ -20,7 +20,6 @@ knitr::opts_chunk$set(
 
 ```{r setup, include = FALSE}
 library(noisemaker)
-library(fungible)
 ```
 
 # Model Error

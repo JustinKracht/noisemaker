@@ -1,7 +1,8 @@
 #' Calculate CFI for two correlation matrices
 #'
 #' Given two correlation matrices of the same dimension, calculate the CFI value
-#' value using the independence model as the null model.
+#' using the independence model as the null model. Returns NA if the
+#' independence discrepancy is zero.
 #'
 #' @param Sigma (matrix) Population correlation or covariance matrix (with model
 #'   error).

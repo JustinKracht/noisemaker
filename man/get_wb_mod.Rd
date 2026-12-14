@@ -11,8 +11,8 @@ get_wb_mod(mod, n = 50, values = 10, lower = 0.01, upper = 0.095)
 
 \item{n}{The number of times to evaluate \code{wb()} at each point.}
 
-\item{values}{The number of target RMSEA values to evaluate between 0.02 and
-0.1.}
+\item{values}{The number of target RMSEA values to evaluate from lower to upper.
+At least three points are required for quadratic calibration.}
 
 \item{lower}{(scalar) The smallest target RMSEA value to use.}
 

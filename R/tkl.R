@@ -63,6 +63,10 @@
 #'   This method takes longer than \code{\link{optim}} but is more likely to
 #'   find a solution.
 #'
+#'   Exact fit uses zero minor variance unless explicit bounds exclude it.
+#'   A missed active target by more than 0.001 produces a warning.
+#'   A violation of the final loading constraints is an error.
+#'
 #' @export
 #' @references Tucker, L. R., Koopman, R. F., & Linn, R. L. (1969). Evaluation
 #'   of factor analytic research procedures by means of simulated correlation
