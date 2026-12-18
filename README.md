@@ -14,6 +14,10 @@ Generate population correlation matrices with controlled model error for
 factor analysis simulations. Choose a method, specify a target and
 generate one matrix or a batch.
 
+The [methods guide](docs/noisemaker-methods.html) walks through the
+derivations and study results. Download the HTML and open it in a
+browser to use the embedded figures and calculator.
+
 ## Installation
 
 You can install the development version from
