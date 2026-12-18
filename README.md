@@ -102,6 +102,12 @@ walk_model_error(mod, method_cb(), rmsea = .05, n = 12, chunk_size = 6,
 #> [1]  7 12
 ```
 
+### Estimate sample fit cutoffs
+
+`dynamic_cutoffs()` estimates normal ML cutoffs and power for projected TKL
+alternatives. The experimental `engine = "approx"` uses a chi-square model
+that gives the same results across error concentrations.
+
 ### Migrate existing calls
 
 The original `noisemaker()` interface remains available. The new API

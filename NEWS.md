@@ -1,5 +1,8 @@
 # noisemaker 0.0.0.9000
 
+* Added `dynamic_cutoffs()` to estimate cutoffs and power using simulation
+  or an experimental chi-square approximation.
+
 * Added `method_projected_tkl()` with optional constrained continuous CFA
   via `cfa_model()` and a warning for large refit discrepancies.
 

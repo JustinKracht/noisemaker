@@ -239,6 +239,34 @@ This exploratory rule flags a large discrepancy relative to the generating
 model's independence discrepancy. It neither rejects draws nor guarantees
 that smaller targets are safe. Inspect refits at every severity.
 
+## Estimating cutoffs and power
+
+For normal samples, `dynamic_cutoffs()` draws sample covariance matrices
+under the correct model and under fresh projected TKL alternatives. It
+refits each sample. The default cutoffs are the 95th percentile of null
+RMSEA and the 5th percentile of null CFI. Power is the fraction of successful
+alternative fits beyond the cutoff. The null distribution is shared across
+error shapes. The `quantile` column retains the estimate when power below
+.50 suppresses the reported `cutoff`. Check failure counts before interpreting
+power. Increase replication counts for precise tail estimates.
+
+```{r cutoff-comparison, eval=FALSE}
+model <- fa_model(matrix(.6, 8))
+set.seed(42)
+dynamic_cutoffs(model, n = 500, rmsea = .05, eps = c(0, .2, .5), reps = 1000)
+dynamic_cutoffs(model, n = 500, rmsea = .05, engine = "approx", reps = 50000)
+```
+
+The experimental approximation draws a noncentral chi-square statistic with
+$df$ degrees of freedom and noncentrality $N\,df\,\mathrm{RMSEA}^2$ (zero under
+correct fit). It adds an independent chi-square increment with $df_b-df$
+degrees of freedom and noncentrality $-N\log|\Omega|$ to obtain the baseline
+statistic. This assumes a positive difference in degrees of freedom and
+cannot represent shape effects or a change of optimum. It returns one pair
+of rows with missing `eps`. Check it against simulation for the intended
+design. These procedures use projected TKL alternatives and have not been
+validated as replacements for published dynamic cutoff methods.
+
 # The Cudeck and Browne (CB) Method
 
 In contrast with the TKL method, the CB method is agnostic regarding how model error arises. Whereas the TKL method assumes that model error results from the influence of a large number of minor common factors, the CB method works by finding an error matrix $\mathbf{E}$ such that $\Sigma = \Omega(\gamma) + \mathbf{E}$, where $\Omega(\gamma)$ is a covariance structure model with a parameter vector $\gamma$ such that $\Omega = \Omega(\gamma_0)$ for a particular parameter vector $\gamma_0$. The CB method finds an $\mathbf{E}$ matrix such that three criteria are satisfied:
