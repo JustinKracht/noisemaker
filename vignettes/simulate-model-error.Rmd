@@ -171,6 +171,84 @@ TKL_m6 <-  noisemaker(mod, method = "TKL",
 TKL_m6
 ```
 
+# Choosing compatible RMSEA and CFI targets
+
+Suppose a simulation design calls for RMSEA .05 and CFI .95. Can a
+population correlation matrix give both numbers? The answer depends on the
+model. Start with eight indicators loading .6 on one factor.
+
+```{r pair-check}
+eight <- fa_model(matrix(.6, 8))
+check_fit_pair(eight, rmsea = c(.05, .06, .08), cfi = .95)
+```
+
+Read the first row in two ways.
+
+* **Exact targets.** With the generating model held fixed, RMSEA .05 implies
+  CFI between .961 and .980. An optimizer cannot reach .95 at that RMSEA.
+  Changing the random seed or increasing the number of tries will not help.
+* **Cutoff rules.** At RMSEA .05 every such matrix clears a CFI minimum
+  of .95. On the projected TKL curve, CFI .95 corresponds to RMSEA .0701.
+  Requiring RMSEA at most .05 is stricter. If the RMSEA cutoff changes to
+  .08, the CFI rule becomes stricter.
+
+```{r fit-map, fig.width=7, fig.height=4.8, fig.alt="Population CFI range narrows toward one at low RMSEA. Ordinary TKL draws cluster near the projected curve at RMSEA .08."}
+space <- fit_space(eight, cfi = c(.95, .90))
+space$cutoffs
+set.seed(42)
+ordinary <- add_model_error(eight, method_tkl(), rmsea = .08,
+                            n = 40, on_error = "keep")
+table(fit_indices(ordinary)$converged)
+chart <- ggplot2::autoplot(space, draws = ordinary)
+chart + ggplot2::labs(title = "Eight indicators with loadings of .6")
+```
+
+Both `plot(space)` and `ggplot2::autoplot(space)` return a ggplot object.
+Add layers or a theme with `+`. Use `ggplot2::ggsave("fit-space.pdf", plot = chart)`
+to export a figure.
+
+The shaded area covers **all** positive definite correlation matrices scored
+against this fixed model. Orange points are successful ordinary TKL draws.
+A point inside the band need not be attainable by a specific generator.
+The circles mark intersections of the projected TKL curve with CFI cutoffs.
+The plot zooms in on the reference curve by default. Use `ylim = c(0, 1)`
+to see the full conventional CFI scale. Fixed scores can also be negative.
+
+## Why the model matters
+
+```{r weak-loadings}
+weak <- fa_model(kronecker(diag(10), matrix(.4, 5)))
+check_fit_pair(weak, .05, .95)
+```
+
+For ten independent factors with five indicators each, the maximum CFI at
+RMSEA .05 is only about .77. Here the same .95 target is too high. A loading
+matrix uses EFA degrees of freedom. Pass a `cfa_model()` to use the restrictions
+of a confirmatory analysis. The next section shows how to specify one.
+
+## How the limits are computed
+
+Let $P=\Omega^{-1}$, $F=df\,\mathrm{RMSEA}^2$ and
+$L=\mathrm{tr}(P(\Sigma-\Omega))$. With unit variances the independence
+discrepancy is $F_b=F-\log|\Omega|-L$ and population CFI is $1-F/F_b$.
+Projected TKL sets $L=0$, giving the curve
+$\mathrm{CFI}=\kappa/(\kappa+\mathrm{RMSEA}^2)$ with
+$\kappa=-\log|\Omega|/df$. Use `space$curve` for the table of values.
+
+For the wider band, the algorithm minimizes and maximizes
+$\mathrm{tr}(P\Sigma)$ on the convex set of correlation matrices with
+discrepancy at most $F$. For a non-independence model both extrema occur on
+the boundary. The first-order equations give
+$\Sigma^{-1}=aP+\mathrm{diag}(d)$. The solver adjusts $d$ for unit variances
+and searches over $a$ for the requested discrepancy. The boundary is
+connected for three or more indicators, so intermediate scores occur too.
+CFI is undefined at independence. Extremely ill-conditioned endpoints can
+be numerically unresolved.
+
+These calculations describe population normal ML with a fixed model.
+Refitting can change the implied matrix. Sample indices, robust corrections
+and ordinal estimators require separate checks.
+
 # Projected TKL
 
 Use projected TKL to study how the pattern of population error affects

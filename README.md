@@ -83,6 +83,20 @@ degrees of freedom.
 For constrained CFA, pass lavaan syntax and a named population correlation
 matrix to `cfa_model()` and generate draws with `method_projected_tkl()`.
 
+### Check a target pair before simulation
+
+```r
+m <- fa_model(matrix(.6, 8))
+check_fit_pair(m, rmsea = c(.05, .06, .08), cfi = .95)
+ggplot2::autoplot(fit_space(m)) + ggplot2::labs(title = "Population fit")
+```
+
+At RMSEA .05, this model's fixed population CFI ranges from .961 to .980.
+An exact target of .95 is too low, but every matrix at that RMSEA passes a
+CFI minimum of .95. The shaded range covers all correlation matrices under
+fixed scoring. Individual generators can cover less. The projected TKL
+curve shows which cutoff is stricter when the generating model stays fixed.
+
 ### Handle failures and large batches
 
 By default an unsuccessful draw stops the call. Use `on_error = "keep"`
