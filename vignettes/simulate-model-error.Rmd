@@ -171,6 +171,74 @@ TKL_m6 <-  noisemaker(mod, method = "TKL",
 TKL_m6
 ```
 
+# Projected TKL
+
+Use projected TKL to study how the pattern of population error affects
+results at a common RMSEA. Increasing `eps` concentrates the initial error
+on fewer minor factors. Projection can change that pattern, so the final
+error has no direct minor-factor variance interpretation.
+
+```{r projected-tkl}
+population <- fa_model(kronecker(diag(3), matrix(.6, 5, 1)))
+set.seed(42)
+draws <- add_model_error(population, method_projected_tkl(eps = .2),
+                         rmsea = .05, n = 5, fit = "refit", on_error = "keep")
+fit_indices(draws)
+```
+
+The algorithm whitens the initial TKL error and the covariance derivatives
+using the Cholesky factor of $\Omega$. Least squares removes the component
+along the derivatives of all EFA loadings, factor correlations and unique
+variances. Transforming back gives an error $E$ with zero diagonal and
+$\mathrm{tr}(\Omega^{-1} E)=0$. Scaling along this direction preserves
+stationarity. For fixed scoring, the independence discrepancy is therefore
+$-\log|\Omega| + df\,\mathrm{RMSEA}^2$, so CFI follows from the model and target.
+
+For a loading matrix, both modes use EFA degrees of freedom, even with a simple loading pattern.
+A stationary point can lose to a better fit, especially at large discrepancies.
+The default `fit = "fixed"` scores only the generating model. With
+`fit = "refit"`, a numerical ML EFA fit that misses RMSEA by more than
+0.000001 fails the draw. Inspect `converged` and `reason` and report failure
+rates by condition. A successful numerical refit cannot prove global optimality.
+
+## Preserving CFA constraints
+
+A loading matrix alone does not tell the generator which loadings are
+fixed, free or constrained equal. For confirmatory models, supply a named
+population correlation matrix and the lavaan syntax that reproduces it.
+In this example the first two loadings share the label `l`. The remaining
+four are free even though all six population loadings equal .6.
+
+```{r constrained-cfa, eval=requireNamespace("lavaan", quietly=TRUE)}
+S <- diag(6) * .64 + .36
+dimnames(S) <- list(letters[1:6], letters[1:6])
+model <- cfa_model("F =~ l*a + l*b + c + d + e + f", S)
+model$df
+set.seed(42)
+batch <- add_model_error(model, method_projected_tkl(eps = .2),
+                         rmsea = .05, n = 5, fit = "refit", on_error = "keep")
+fit_indices(batch)
+```
+
+This model has 10 degrees of freedom. Removing the shared label gives 9.
+For a nonlinear constraint, label the loadings `x*a + y*b` and pass
+`constraints = "x == y^2 / .6"` to `cfa_model()`. The constructor uses
+unit latent variances by default. Specify `std.lv = FALSE` for marker
+identification. The syntax can also include fixed values, cross-loadings,
+and correlated residuals. The model must reproduce the supplied matrix.
+
+For CFA the algorithm restricts lavaan's covariance derivatives to parameter
+changes satisfying the linearized equalities. It explicitly imposes the
+zero diagonal and trace conditions. Inequalities remain in the refit and
+the projection treats their directions as unrestricted. Use identified,
+single-group, continuous ML covariance models with interior solutions.
+Categorical indicators, means and multiple groups are outside this interface.
+
+A warning appears when $df\,\mathrm{RMSEA}^2 / (-\log|\Omega|)$ exceeds .30.
+This exploratory rule flags a large discrepancy relative to the generating
+model's independence discrepancy. It neither rejects draws nor guarantees
+that smaller targets are safe. Inspect refits at every severity.
+
 # The Cudeck and Browne (CB) Method
 
 In contrast with the TKL method, the CB method is agnostic regarding how model error arises. Whereas the TKL method assumes that model error results from the influence of a large number of minor common factors, the CB method works by finding an error matrix $\mathbf{E}$ such that $\Sigma = \Omega(\gamma) + \mathbf{E}$, where $\Omega(\gamma)$ is a covariance structure model with a parameter vector $\gamma$ such that $\Omega = \Omega(\gamma_0)$ for a particular parameter vector $\gamma_0$. The CB method finds an $\mathbf{E}$ matrix such that three criteria are satisfied:

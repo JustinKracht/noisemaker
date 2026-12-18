@@ -2,17 +2,17 @@
 % Please edit documentation in R/evaluate_fit.R
 \name{evaluate_fit}
 \alias{evaluate_fit}
-\title{Evaluate population fit against the generating model or an ML EFA refit}
+\title{Evaluate population fit against the generating model or an ML refit}
 \usage{
 evaluate_fit(mod, Sigma, fit = "fixed")
 }
 \arguments{
-\item{mod}{A simFA model or list with loadings, Phi and Rpop.}
+\item{mod}{A \code{\link[=cfa_model]{cfa_model()}}, simFA model or list with loadings, Phi and Rpop.}
 
 \item{Sigma}{A positive definite population correlation matrix in model order.}
 
 \item{fit}{Use \code{"fixed"} (default) for the generating model or \code{"refit"}
-for maximum likelihood exploratory factor analysis with the original
+for maximum likelihood refitting of the CFA or EFA with the original
 number of factors. This evaluates an existing draw and does not retarget it.}
 }
 \value{
@@ -22,10 +22,11 @@ are NA for fixed fit. A boundary means a uniqueness is within 1e-6
 of the lower bound or one.
 }
 \description{
-Evaluate population fit against the generating model or an ML EFA refit
+Evaluate population fit against the generating model or an ML refit
 }
 \details{
-Both modes use EFA degrees of freedom. The refit uses two
+A \code{\link[=cfa_model]{cfa_model()}} uses its constrained ML fit and CFA degrees of freedom
+in both modes. Its boundary flag is NA. Other models use EFA degrees of freedom. The EFA refit uses two
 deterministic uniqueness starts and a lower uniqueness bound of 0.005.
 The best converged solution can be a local minimum. A failed refit
 raises an error. CFI is NA when the independence discrepancy is zero.

@@ -4,6 +4,7 @@
 \alias{method_tkl}
 \alias{method_cb}
 \alias{method_wb}
+\alias{method_projected_tkl}
 \title{Configure a model error method}
 \usage{
 method_tkl(
@@ -21,6 +22,8 @@ method_tkl(
 method_cb()
 
 method_wb(calibration = NULL, pilot = 128L, max_pilot = 4096L)
+
+method_projected_tkl(eps = 0.2, n_minor = 50L)
 }
 \arguments{
 \item{eps}{Fixed epsilon for one TKL target. NULL uses .2 clipped to
@@ -52,7 +55,17 @@ RMSEA, CFI or both. CB targets RMSEA per draw. WB targets median RMSEA.
 \description{
 Configure a model error method
 }
+\details{
+Projected TKL uses a fixed \code{eps} between zero and one (default .2).
+Larger values concentrate the initial perturbation on fewer minor factors.
+The method removes the model tangent component in the Gaussian Fisher metric
+and scales the remainder to the requested RMSEA. Both scoring modes use
+the constrained \code{\link[=cfa_model]{cfa_model()}} tangent space or the full EFA space. The generating model is stationary but may
+cease to minimize the discrepancy. Use fit = "refit" to check each draw.
+Projection changes the loading interpretation, so v is NA. CFI is derived.
+}
 \examples{
+method_projected_tkl(eps = .5)
 method_tkl(eps = .2, n_minor = 20)
 method_cb()
 method_wb()

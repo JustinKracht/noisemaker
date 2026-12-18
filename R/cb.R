@@ -29,9 +29,11 @@ cb <- function(mod, target_rmsea, fit = "fixed") {
 }
 
 cb_sample <- function(mod, target_rmsea, fit, df, projection) {
-  O <- mod$Rpop
-  V <- projection$V
-  E <- cb_direction(projection)
+  scale_direction(mod, target_rmsea, fit, df, projection$V,
+                  cb_direction(projection), "CB")
+}
+
+scale_direction <- function(mod, target_rmsea, fit, df, V, E, method) {
   # Eigenvalues of V^-T E V^-1 give both the admissible interval and
   # the exact fixed discrepancy along this ray.
   left <- forwardsolve(t(V), E)
@@ -44,12 +46,12 @@ cb_sample <- function(mod, target_rmsea, fit, df, projection) {
   }
   if (discrepancy(upper) < 0) stop("Target exceeds the safe positive-definite interval.")
   kappa <- stats::uniroot(discrepancy, c(0, upper), tol = 1e-13)$root
-  S <- O + kappa * E
+  S <- mod$Rpop + kappa * E
   diag(S) <- 1
   score <- evaluate_fit(mod, S, fit)
   actual <- score$rmsea
   if (abs(actual - target_rmsea) > 1e-6) {
-    stop("CB target missed after scoring. Requested ", target_rmsea, ", obtained ", actual, ".")
+    stop(method, " target missed after scoring. Requested ", target_rmsea, ", obtained ", actual, ".")
   }
   list(Sigma = S, rmsea = actual, cfi = score$cfi, v = NA_real_,
        eps = NA_real_, m = NA_real_)
@@ -57,12 +59,14 @@ cb_sample <- function(mod, target_rmsea, fit, df, projection) {
 
 # Only the final random residual varies across a batch. Keep the QR
 # factorization local to the generation call and out of the result.
-cb_projection <- function(mod, fit) {
+cb_projection <- function(mod, fit, fisher = FALSE) {
   V <- chol(mod$Rpop)
   efa <- fit == "refit"
   L <- mod$loadings
   p <- nrow(L)
-  P <- chol2inv(V)
+  # Fisher projection uses whitened derivatives and an orthonormal
+  # symmetric vectorization. Preserve the original CB coordinates otherwise.
+  P <- if (fisher) forwardsolve(t(V), diag(p)) else chol2inv(V)
   PL <- P %*% L
   # Each derivative is a symmetric outer product. Weight off-diagonals
   # twice to express the trace inner product on the lower triangle.
@@ -70,6 +74,7 @@ cb_projection <- function(mod, fit) {
   i <- ix[, 1]
   j <- ix[, 2]
   weight <- 1 + (i != j)
+  if (fisher) weight <- sqrt(weight)
   pairs <- which(efa | L != 0, arr.ind = TRUE)
   factors <- which(lower.tri(mod$Phi), arr.ind = TRUE)
   A <- cbind(P[, pairs[, 1], drop = FALSE], PL[, factors[, 1], drop = FALSE], P)
@@ -79,7 +84,7 @@ cb_projection <- function(mod, fit) {
     weight * (A[i, h] * B[j, h] + B[i, h] * A[j, h])
   }, numeric(length(i)))
   # Rank-revealing QR removes rotational redundancy without normal equations.
-  list(V = V, basis = qr(jacobian, tol = 1e-9), ix = ix)
+  list(V = V, basis = qr(jacobian, tol = 1e-9), ix = ix, weight = weight)
 }
 
 cb_direction <- function(projection) {

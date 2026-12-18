@@ -1,11 +1,12 @@
-#' Evaluate population fit against the generating model or an ML EFA refit
+#' Evaluate population fit against the generating model or an ML refit
 #'
-#' @param mod A simFA model or list with loadings, Phi and Rpop.
+#' @param mod A [cfa_model()], simFA model or list with loadings, Phi and Rpop.
 #' @param Sigma A positive definite population correlation matrix in model order.
 #' @param fit Use `"fixed"` (default) for the generating model or `"refit"`
-#'   for maximum likelihood exploratory factor analysis with the original
+#'   for maximum likelihood refitting of the CFA or EFA with the original
 #'   number of factors. This evaluates an existing draw and does not retarget it.
-#' @details Both modes use EFA degrees of freedom. The refit uses two
+#' @details A [cfa_model()] uses its constrained ML fit and CFA degrees of freedom
+#' in both modes. Its boundary flag is NA. Other models use EFA degrees of freedom. The EFA refit uses two
 #'   deterministic uniqueness starts and a lower uniqueness bound of 0.005.
 #'   The best converged solution can be a local minimum. A failed refit
 #'   raises an error. CFI is NA when the independence discrepancy is zero.
@@ -21,6 +22,7 @@
 #' @export
 evaluate_fit <- function(mod, Sigma, fit = "fixed") {
   check_fit(fit)
+  if (inherits(mod, "cfa_model")) return(score_cfa(mod, Sigma, fit))
   mod <- check_model(mod)
   U <- check_matrix(Sigma, "Sigma", TRUE)
   p <- nrow(Sigma)

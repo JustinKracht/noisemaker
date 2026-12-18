@@ -15,16 +15,16 @@ add_model_error(
 )
 }
 \arguments{
-\item{mod}{A \code{\link[=fa_model]{fa_model()}}, loading matrix or model accepted by \code{\link[=as_fa_model]{as_fa_model()}}.}
+\item{mod}{A \code{\link[=cfa_model]{cfa_model()}} for projected TKL, \code{\link[=fa_model]{fa_model()}}, loading matrix or model accepted by \code{\link[=as_fa_model]{as_fa_model()}}.}
 
-\item{method}{A \code{\link[=method_tkl]{method_tkl()}}, \code{\link[=method_cb]{method_cb()}} or \code{\link[=method_wb]{method_wb()}} specification.}
+\item{method}{A \code{\link[=method_tkl]{method_tkl()}}, \code{\link[=method_projected_tkl]{method_projected_tkl()}}, \code{\link[=method_cb]{method_cb()}} or \code{\link[=method_wb]{method_wb()}} specification.}
 
 \item{rmsea, cfi}{Requested indices. Supply at least one. Only TKL supports
 CFI. Joint targets require a free epsilon. WB targets a distribution median.}
 
 \item{n}{Positive integer number of draws.}
 
-\item{fit}{Use \code{"fixed"} (default) or \code{"refit"} for ML EFA targeting.}
+\item{fit}{Use \code{"fixed"} (default) or \code{"refit"} for ML targeting under the specified CFA or EFA.}
 
 \item{on_error}{Use \code{"stop"} to stop at the first unsuccessful draw or
 \code{"keep"} to retain its index, an NA matrix and the failure reason.

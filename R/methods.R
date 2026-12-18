@@ -14,7 +14,15 @@
 #' @param pilot,max_pilot Initial and maximum pilot sizes for new WB calibration.
 #' @return A method specification for model error generation. TKL supports
 #'   RMSEA, CFI or both. CB targets RMSEA per draw. WB targets median RMSEA.
+#' @details Projected TKL uses a fixed `eps` between zero and one (default .2).
+#' Larger values concentrate the initial perturbation on fewer minor factors.
+#' The method removes the model tangent component in the Gaussian Fisher metric
+#' and scales the remainder to the requested RMSEA. Both scoring modes use
+#' the constrained [cfa_model()] tangent space or the full EFA space. The generating model is stationary but may
+#' cease to minimize the discrepancy. Use fit = "refit" to check each draw.
+#' Projection changes the loading interpretation, so v is NA. CFI is derived.
 #' @examples
+#' method_projected_tkl(eps = .5)
 #' method_tkl(eps = .2, n_minor = 20)
 #' method_cb()
 #' method_wb()
@@ -51,4 +59,13 @@ method_wb <- function(calibration = NULL, pilot = 128L, max_pilot = 4096L) {
   check_number(max_pilot, "max_pilot", pilot, integer = TRUE)
   structure(list(name = "WB", calibration = calibration,
                  pilot = pilot, max_pilot = max_pilot), class = "noise_method")
+}
+
+#' @rdname method_tkl
+#' @export
+method_projected_tkl <- function(eps = .2, n_minor = 50L) {
+  check_number(eps, "eps", 0, 1)
+  check_number(n_minor, "n_minor", 1, integer = TRUE)
+  structure(list(name = "Projected TKL", eps = eps, n_minor = n_minor),
+            class = "noise_method")
 }

@@ -60,6 +60,7 @@ model, pass it directly or use `as_fa_model()`.
 | Method | Target | Interpretation |
 |----|----|----|
 | `method_tkl()` | RMSEA, CFI or both | Minor common factors introduce error. For one target the default epsilon is .2. |
+| `method_projected_tkl()` | RMSEA | Vary minor-factor concentration with `eps` while keeping the generating model stationary. Use `fit = "refit"` to check ML CFA or EFA fit. |
 | `method_cb()` | RMSEA | Each matrix targets the requested discrepancy along a projected direction. |
 | `method_wb()` | Median RMSEA | Individual draws vary. The batch shares one calibration. |
 
@@ -77,8 +78,11 @@ fit_indices(one, refit = TRUE)[, c("rmsea", "refit_rmsea")]
 ```
 
 To **target** the refitted score during generation, supply
-`fit = "refit"` to `add_model_error()`. Both conventions use EFA degrees
-of freedom.
+`fit = "refit"` to `add_model_error()`. Both conventions use the specified model's
+degrees of freedom.
+
+For constrained CFA, pass lavaan syntax and a named population correlation
+matrix to `cfa_model()` and generate draws with `method_projected_tkl()`.
 
 ### Handle failures and large batches
 
