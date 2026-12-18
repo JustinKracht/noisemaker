@@ -16,7 +16,7 @@ knitr::opts_chunk$set(
 # noisemaker
 
 <!-- badges: start -->
-[![Codecov test coverage](https://codecov.io/gh/JustinKracht/noisemaker/branch/main/graph/badge.svg)](https://codecov.io/gh/JustinKracht/noisemaker?branch=main)
+[![Test coverage](https://github.com/JustinKracht/noisemaker/actions/workflows/test-coverage.yaml/badge.svg?branch=main)](https://github.com/JustinKracht/noisemaker/actions/workflows/test-coverage.yaml)
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 <!-- badges: end -->
 
