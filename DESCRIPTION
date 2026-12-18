@@ -12,25 +12,30 @@ Description: Tools to simulate population correlation matrices with various
     method, users can specify target RMSEA and CFI values and an optimization
     procedure will seek to find a population correlation matrix with RMSEA
     and/or CFI values that are as close as possible to the target values.
+    Simulates model-specific fit cutoffs and power for normal samples.
+    Projected TKL uses minor factors to generate an error direction and
+    targets RMSEA while keeping the generating model stationary. Supports
+    constrained confirmatory factor models. Computes feasible population
+    RMSEA and CFI combinations under fixed normal ML scoring.
 License: GPL (>= 3) + file LICENSE
 Encoding: UTF-8
 LazyData: true
-Imports: 
-    crayon (>= 1.4.1),
+Imports:
+    ggplot2 (>= 3.4.0),
+    rlang,
     GA (>= 3.2.1),
     MASS (>= 7.3.54),
-    MBESS (>= 4.8.0),
-    MCMCpack (>= 1.5.0),
-    sem (>= 3.1-11),
-    methods (>= 4.3.2)
-RoxygenNote: 7.3.0
+    sem (>= 3.1-11)
 Suggests: 
     knitr,
+    MBESS (>= 4.8.0),
     covr (>= 3.5.1),
-    testthat (>= 3.0.0),
+    testthat (>= 3.2.0),
     rmarkdown,
     fungible,
+    lavaan,
     cluster
 Config/testthat/edition: 3
 Roxygen: list(markdown = TRUE)
 VignetteBuilder: knitr
+Config/roxygen2/version: 8.1.2

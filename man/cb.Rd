@@ -4,24 +4,26 @@
 \alias{cb}
 \title{Cudeck & Browne (1992) model error method}
 \usage{
-cb(mod, target_rmsea)
+cb(mod, target_rmsea, fit = "fixed")
 }
 \arguments{
 \item{mod}{A \code{fungible::simFA()} model object.}
 
 \item{target_rmsea}{(scalar) Target RMSEA value.}
+
+\item{fit}{The default \code{"fixed"} uses the nonzero loading pattern and
+legacy EFA degrees of freedom. \code{"refit"} projects against all EFA
+loading directions and checks the achieved RMSEA by ML refitting.
+Stationarity alone cannot guarantee a global minimum.}
 }
 \description{
 Generate a population correlation matrix using the model described in Cudeck
-and Browne (1992). This function uses the implementation of the Cudeck and
-Browne method from Ken Kelley's MBESS package.
+and Browne (1992). Analytic derivatives define the ML stationary
+directions. An eigenvalue bound keeps the result positive definite.
 }
 \references{
 Cudeck, R., & Browne, M. W. (1992). Constructing a covariance
 matrix that yields a specified minimizer and a specified minimum
 discrepancy function value. \emph{Psychometrika}, \emph{57}(3), 357–369.
 \url{https://doi.org/10/cq6ckd}
-
-Kelley, K. (2017). MBESS (Version 4.0.0 and higher)
-[computer software and manual]. Accessible from http://cran.r-project.org.
 }

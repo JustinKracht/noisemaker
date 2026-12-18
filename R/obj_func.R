@@ -8,7 +8,7 @@
 #' @param W (matrix) Matrix of provisional minor common factor loadings with
 #'   unit column variances.
 #' @param p (scalar) Number of variables.
-#' @param u (vector) Major common factor variances.
+#' @param u (vector) Uniquenesses after major factors.
 #' @param df (scalar) Model degrees of freedom.
 #' @param target_rmsea (scalar) Target RMSEA value.
 #' @param target_cfi (scalar) Target CFI value.
@@ -26,7 +26,7 @@
 #'
 #' @export
 
-obj_func <- function(par = c(v, eps),
+obj_func <- function(par,
                      Rpop, W, p, u, df,
                      target_rmsea, target_cfi,
                      weights = c(1, 1),
@@ -34,71 +34,64 @@ obj_func <- function(par = c(v, eps),
                      NWmaxLoading = 2,
                      penalty = 0,
                      return_values = FALSE) {
-  v <- par[1] # error variance
-  eps <- par[2] # epsTKL
+  V <- check_matrix(Rpop, "Rpop", TRUE)
+  check_number(df, "df", 1)
+  check_number(p, "p", 1, integer = TRUE)
+  if (p != nrow(V) || !is.matrix(W) || !is.numeric(W) || nrow(W) != p ||
+      !ncol(W) || any(!is.finite(W)) || !is.numeric(u) || length(u) != p ||
+      any(!is.finite(u)) || any(u <= 0)) stop("Invalid W, p or u.")
+  if (!is.numeric(par) || length(par) != 2 || any(!is.finite(par)) ||
+      any(par < 0 | par > 1)) stop("Invalid par.")
+  weights <- active_weights(weights, target_rmsea, target_cfi)
+  tkl_loss(par, Rpop, V, W, u, df, target_rmsea, target_cfi, weights,
+           WmaxLoading, NWmaxLoading, penalty, return_values)
+}
 
-  # Rescale W using eps
-  scaling_matrix <- diag((1 - eps)^(0:(ncol(W) - 1)))
-  W <- W %*% scaling_matrix
+active_weights <- function(weights, r, cfi) {
+  if (!is.numeric(weights) || length(weights) != 2L ||
+      any(!is.finite(weights)) || any(weights < 0)) stop("Invalid weights.")
+  weights[c(is.null(r), is.null(cfi))] <- 0
+  if (sum(weights) == 0 || !is.finite(sum(weights))) stop("No positive active weights.")
+  if (weights[1] > 0) check_number(r, "target_rmsea", 0, 1)
+  if (weights[2] > 0) check_number(cfi, "target_cfi", 0, 1)
+  unname(weights / sum(weights))
+}
 
-  # Create W matrix such that the proportion of unique variance accounted for by
-  # the minor common factors is v.
-  # Adapted from simFA() (lines 691--698)
-  wsq <- diag(tcrossprod(W))
-  ModelErrorVar <- v * u
-  W <- diag(sqrt(ModelErrorVar / wsq)) %*% W
-  RpopME <- Rpop + tcrossprod(W)
-  diag(RpopME) <- 1
+loading_violation <- function(W, threshold, limit) {
+  !is.null(threshold) && any(colSums(abs(W) >= threshold) > limit)
+}
 
-  # ML objective function value for the full model
-  # Adapted from simFA() (lines 651--660)
-  Ft <- log(det(Rpop)) - log(det(RpopME)) +
-    sum(diag(RpopME %*% solve(Rpop))) - p
-
-  # ML objective function value for the baseline (independence) model
-  Fb <- -log(det(RpopME))
-
-  # Compute RMSEA and CFI values
-  # Adapted from simFA() (lines 651--660)
-  rmsea <- sqrt(Ft / df)
-  cfi <- 1 - (Ft / -log(det(RpopME)))
-
-  # Define penalty if WmaxLoading and NWmaxLoading are defined
-  if (!is.null(WmaxLoading)) {
-    # Takes the value 1 if any column of W has more than NWmaxLoading
-    # abs(loadings) >= WmaxLoading
-    max_loading_indicator <- any(
-      max(apply(abs(W) >= WmaxLoading, 2, sum)) > NWmaxLoading
-    )
-  } else {
-    max_loading_indicator <- 0
+tkl_loss <- function(par, Rpop, V, W, u, df, r, cfi, weights,
+                     threshold, limit, penalty, return_values = FALSE, refit = NULL) {
+  v <- unname(par[1])
+  eps <- unname(par[2])
+  W <- sweep(W, 2, (1 - eps)^(seq_len(ncol(W)) - 1), "*")
+  ss <- rowSums(W^2)
+  if (any(ss == 0)) {
+    if (return_values) stop("Cannot scale a zero row in W.")
+    return(1e20)
   }
-
-  weights <- weights / sum(weights) # scale weights to sum to one
-
-  # Compute objective function value
-  # fn_value <- weights[1] * (rmsea - target_rmsea)^2 +
-  #   weights[2] * (cfi - target_cfi)^2 +
-  #   penalty * max_loading_indicator
-  fn_value <- weights[1] * ((rmsea - target_rmsea)^2 / target_rmsea^2) +
-    weights[2] * (((1 - cfi) - (1 - target_cfi))^2 / (1 - target_cfi)^2) +
-    penalty * max_loading_indicator
-
-  # Objective function value weights RMSEA and CFI differences equally; could be
-  # changed, if necessary
-  if (return_values == FALSE) {
-    fn_value
-  } else {
-    names(fn_value) <- names(v) <- names(eps) <- NULL
-    list(
-      fn_value = fn_value,
-      Rpop = Rpop,
-      RpopME = RpopME,
-      W = W,
-      rmsea = rmsea,
-      cfi = cfi,
-      v = v,
-      eps = eps
-    )
+  W <- W * sqrt(v * u / ss)
+  S <- Rpop + tcrossprod(W)
+  diag(S) <- 1
+  U <- tryCatch(chol(S), error = function(e) NULL)
+  if (is.null(U) || min(diag(U)) < 1e-7) {
+    if (return_values) stop("Candidate is singular or ill-conditioned.")
+    return(1e20)
   }
+  fit <- if (is.null(refit)) fit_values(U, V, df) else evaluate_fit(refit, S, "refit")
+  loss <- penalty * loading_violation(W, threshold, limit)
+  if (weights[1] > 0) {
+    loss <- loss + weights[1] * ((fit$rmsea - r) / if (r == 0) 1 else r)^2
+  }
+  if (weights[2] > 0) {
+    if (is.na(fit$cfi)) {
+      if (return_values) stop("CFI is undefined for an independence baseline.")
+      return(1e20)
+    }
+    loss <- loss + weights[2] * ((fit$cfi - cfi) / if (cfi == 1) 1 else 1 - cfi)^2
+  }
+  if (!return_values) return(loss)
+  list(fn_value = loss, Rpop = Rpop, RpopME = S, W = W,
+       rmsea = fit$rmsea, cfi = fit$cfi, v = v, eps = eps)
 }

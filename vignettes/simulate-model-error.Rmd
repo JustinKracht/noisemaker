@@ -20,7 +20,6 @@ knitr::opts_chunk$set(
 
 ```{r setup, include = FALSE}
 library(noisemaker)
-library(fungible)
 ```
 
 # Model Error
@@ -102,7 +101,9 @@ TKL_m1 <- noisemaker(mod, method = "TKL", target_rmsea = 0.05)
 TKL_m1
 ```
 
-Taking a look at the output, the first element is the population correlation matrix with model error $\Sigma$ that was generated. Next, the output tells us the RMSEA value, which is quite close to the target value of 0.05. The other elements of the output are the CFI value and the values of the two TKL parameters.
+For a single active target, the default solver fixes `eps` at .2 and solves for `v`. To choose another value, use `tkl_ctrl = list(eps = .15)`. This changes the distribution of minor loadings relative to the earlier two-parameter optimization. Use `optim_type = "optim"` inside `tkl_ctrl` for that legacy search.
+
+By default, the package compares each matrix with the original model. With `fit = "refit"`, generation and scoring use a maximum likelihood EFA refit with the same number of factors. To compare both scores for an existing matrix, call `evaluate_fit()` twice.
 
 ### Optimizing for Target RMSEA and CFI Values
 
@@ -154,7 +155,7 @@ TKL_m5 <-  noisemaker(mod, method = "TKL",
 TKL_m5
 ```
 
-Nothing in the output is substantially different from the previous examples, but a penalty is added to the objective function to try to enforce solutions such that no minor factor has more than two factor loadings greater than 0.3 in absolute value. These restrictions can make optimization more difficult, particularly when target RMSEA values are relatively high. Moreover, the penalty provides no guarantee that the constraints on the minor factor loadings will be satisfied. In general, the constraints are likely to be violated when only a (relatively large) target RMSEA value is specified and when the input (error-free) population matrix has many factors, many items per factor, and relatively low factor loadings. On the other hand, the default constraints are much less likely to be violated if a reasonably large target CFI value is specified (e.g., CFI $> .90$).
+The default solver checks the scaled loadings after solving. It draws another direction if the limit fails and stops after `max_tries` unsuccessful draws. Conditioning on the constraint changes the loading distribution. Inspect `attr(TKL_m5, "diagnostics")$solver` for rejected draws and target status.
 
 ### Setting Boundaries on `v` and `eps`
 
@@ -170,13 +171,187 @@ TKL_m6 <-  noisemaker(mod, method = "TKL",
 TKL_m6
 ```
 
+# Choosing compatible RMSEA and CFI targets
+
+Suppose a simulation design calls for RMSEA .05 and CFI .95. Can a
+population correlation matrix give both numbers? The answer depends on the
+model. Start with eight indicators loading .6 on one factor.
+
+```{r pair-check}
+eight <- fa_model(matrix(.6, 8))
+check_fit_pair(eight, rmsea = c(.05, .06, .08), cfi = .95)
+```
+
+Read the first row in two ways.
+
+* **Exact targets.** With the generating model held fixed, RMSEA .05 implies
+  CFI between .961 and .980. An optimizer cannot reach .95 at that RMSEA.
+  Changing the random seed or increasing the number of tries will not help.
+* **Cutoff rules.** At RMSEA .05 every such matrix clears a CFI minimum
+  of .95. On the projected TKL curve, CFI .95 corresponds to RMSEA .0701.
+  Requiring RMSEA at most .05 is stricter. If the RMSEA cutoff changes to
+  .08, the CFI rule becomes stricter.
+
+```{r fit-map, fig.width=7, fig.height=4.8, fig.alt="Population CFI range narrows toward one at low RMSEA. Ordinary TKL draws cluster near the projected curve at RMSEA .08."}
+space <- fit_space(eight, cfi = c(.95, .90))
+space$cutoffs
+set.seed(42)
+ordinary <- add_model_error(eight, method_tkl(), rmsea = .08,
+                            n = 40, on_error = "keep")
+table(fit_indices(ordinary)$converged)
+chart <- ggplot2::autoplot(space, draws = ordinary)
+chart + ggplot2::labs(title = "Eight indicators with loadings of .6")
+```
+
+Both `plot(space)` and `ggplot2::autoplot(space)` return a ggplot object.
+Add layers or a theme with `+`. Use `ggplot2::ggsave("fit-space.pdf", plot = chart)`
+to export a figure.
+
+The shaded area covers **all** positive definite correlation matrices scored
+against this fixed model. Orange points are successful ordinary TKL draws.
+A point inside the band need not be attainable by a specific generator.
+The circles mark intersections of the projected TKL curve with CFI cutoffs.
+The plot zooms in on the reference curve by default. Use `ylim = c(0, 1)`
+to see the full conventional CFI scale. Fixed scores can also be negative.
+
+## Why the model matters
+
+```{r weak-loadings}
+weak <- fa_model(kronecker(diag(10), matrix(.4, 5)))
+check_fit_pair(weak, .05, .95)
+```
+
+For ten independent factors with five indicators each, the maximum CFI at
+RMSEA .05 is only about .77. Here the same .95 target is too high. A loading
+matrix uses EFA degrees of freedom. Pass a `cfa_model()` to use the restrictions
+of a confirmatory analysis. The next section shows how to specify one.
+
+## How the limits are computed
+
+Let $P=\Omega^{-1}$, $F=df\,\mathrm{RMSEA}^2$ and
+$L=\mathrm{tr}(P(\Sigma-\Omega))$. With unit variances the independence
+discrepancy is $F_b=F-\log|\Omega|-L$ and population CFI is $1-F/F_b$.
+Projected TKL sets $L=0$, giving the curve
+$\mathrm{CFI}=\kappa/(\kappa+\mathrm{RMSEA}^2)$ with
+$\kappa=-\log|\Omega|/df$. Use `space$curve` for the table of values.
+
+For the wider band, the algorithm minimizes and maximizes
+$\mathrm{tr}(P\Sigma)$ on the convex set of correlation matrices with
+discrepancy at most $F$. For a non-independence model both extrema occur on
+the boundary. The first-order equations give
+$\Sigma^{-1}=aP+\mathrm{diag}(d)$. The solver adjusts $d$ for unit variances
+and searches over $a$ for the requested discrepancy. The boundary is
+connected for three or more indicators, so intermediate scores occur too.
+CFI is undefined at independence. Extremely ill-conditioned endpoints can
+be numerically unresolved.
+
+These calculations describe population normal ML with a fixed model.
+Refitting can change the implied matrix. Sample indices, robust corrections
+and ordinal estimators require separate checks.
+
+# Projected TKL
+
+Use projected TKL to study how the pattern of population error affects
+results at a common RMSEA. Increasing `eps` concentrates the initial error
+on fewer minor factors. Projection can change that pattern, so the final
+error has no direct minor-factor variance interpretation.
+
+```{r projected-tkl}
+population <- fa_model(kronecker(diag(3), matrix(.6, 5, 1)))
+set.seed(42)
+draws <- add_model_error(population, method_projected_tkl(eps = .2),
+                         rmsea = .05, n = 5, fit = "refit", on_error = "keep")
+fit_indices(draws)
+```
+
+The algorithm whitens the initial TKL error and the covariance derivatives
+using the Cholesky factor of $\Omega$. Least squares removes the component
+along the derivatives of all EFA loadings, factor correlations and unique
+variances. Transforming back gives an error $E$ with zero diagonal and
+$\mathrm{tr}(\Omega^{-1} E)=0$. Scaling along this direction preserves
+stationarity. For fixed scoring, the independence discrepancy is therefore
+$-\log|\Omega| + df\,\mathrm{RMSEA}^2$, so CFI follows from the model and target.
+
+For a loading matrix, both modes use EFA degrees of freedom, even with a simple loading pattern.
+A stationary point can lose to a better fit, especially at large discrepancies.
+The default `fit = "fixed"` scores only the generating model. With
+`fit = "refit"`, a numerical ML EFA fit that misses RMSEA by more than
+0.000001 fails the draw. Inspect `converged` and `reason` and report failure
+rates by condition. A successful numerical refit cannot prove global optimality.
+
+## Preserving CFA constraints
+
+A loading matrix alone does not tell the generator which loadings are
+fixed, free or constrained equal. For confirmatory models, supply a named
+population correlation matrix and the lavaan syntax that reproduces it.
+In this example the first two loadings share the label `l`. The remaining
+four are free even though all six population loadings equal .6.
+
+```{r constrained-cfa, eval=requireNamespace("lavaan", quietly=TRUE)}
+S <- diag(6) * .64 + .36
+dimnames(S) <- list(letters[1:6], letters[1:6])
+model <- cfa_model("F =~ l*a + l*b + c + d + e + f", S)
+model$df
+set.seed(42)
+batch <- add_model_error(model, method_projected_tkl(eps = .2),
+                         rmsea = .05, n = 5, fit = "refit", on_error = "keep")
+fit_indices(batch)
+```
+
+This model has 10 degrees of freedom. Removing the shared label gives 9.
+For a nonlinear constraint, label the loadings `x*a + y*b` and pass
+`constraints = "x == y^2 / .6"` to `cfa_model()`. The constructor uses
+unit latent variances by default. Specify `std.lv = FALSE` for marker
+identification. The syntax can also include fixed values, cross-loadings,
+and correlated residuals. The model must reproduce the supplied matrix.
+
+For CFA the algorithm restricts lavaan's covariance derivatives to parameter
+changes satisfying the linearized equalities. It explicitly imposes the
+zero diagonal and trace conditions. Inequalities remain in the refit and
+the projection treats their directions as unrestricted. Use identified,
+single-group, continuous ML covariance models with interior solutions.
+Categorical indicators, means and multiple groups are outside this interface.
+
+A warning appears when $df\,\mathrm{RMSEA}^2 / (-\log|\Omega|)$ exceeds .30.
+This exploratory rule flags a large discrepancy relative to the generating
+model's independence discrepancy. It neither rejects draws nor guarantees
+that smaller targets are safe. Inspect refits at every severity.
+
+## Estimating cutoffs and power
+
+For normal samples, `dynamic_cutoffs()` draws sample covariance matrices
+under the correct model and under fresh projected TKL alternatives. It
+refits each sample. The default cutoffs are the 95th percentile of null
+RMSEA and the 5th percentile of null CFI. Power is the fraction of successful
+alternative fits beyond the cutoff. The null distribution is shared across
+error shapes. The `quantile` column retains the estimate when power below
+.50 suppresses the reported `cutoff`. Check failure counts before interpreting
+power. Increase replication counts for precise tail estimates.
+
+```{r cutoff-comparison, eval=FALSE}
+model <- fa_model(matrix(.6, 8))
+set.seed(42)
+dynamic_cutoffs(model, n = 500, rmsea = .05, eps = c(0, .2, .5), reps = 1000)
+dynamic_cutoffs(model, n = 500, rmsea = .05, engine = "approx", reps = 50000)
+```
+
+The experimental approximation draws a noncentral chi-square statistic with
+$df$ degrees of freedom and noncentrality $N\,df\,\mathrm{RMSEA}^2$ (zero under
+correct fit). It adds an independent chi-square increment with $df_b-df$
+degrees of freedom and noncentrality $-N\log|\Omega|$ to obtain the baseline
+statistic. This assumes a positive difference in degrees of freedom and
+cannot represent shape effects or a change of optimum. It returns one pair
+of rows with missing `eps`. Check it against simulation for the intended
+design. These procedures use projected TKL alternatives and have not been
+validated as replacements for published dynamic cutoff methods.
+
 # The Cudeck and Browne (CB) Method
 
 In contrast with the TKL method, the CB method is agnostic regarding how model error arises. Whereas the TKL method assumes that model error results from the influence of a large number of minor common factors, the CB method works by finding an error matrix $\mathbf{E}$ such that $\Sigma = \Omega(\gamma) + \mathbf{E}$, where $\Omega(\gamma)$ is a covariance structure model with a parameter vector $\gamma$ such that $\Omega = \Omega(\gamma_0)$ for a particular parameter vector $\gamma_0$. The CB method finds an $\mathbf{E}$ matrix such that three criteria are satisfied:
 
-1. $\mathbf{E}$ is positive definite.
+1. $\Sigma = \Omega + \mathbf{E}$ is positive definite.
 2. The objective function value $F(\Sigma, \Omega(\gamma)) = \delta$, where $\delta$ is a user-specified value.
-3. The objective function $F(\Sigma, \Omega(\gamma))$ is minimized when $\gamma = \gamma_0$.
+3. The objective function $F(\Sigma, \Omega(\gamma))$ is stationary at $\gamma = \gamma_0$.
 
 The objective function value is directly related to RMSEA by $\textrm{RMSEA} = \sqrt{F_m / df}$, where $F_m$ denotes the objective function value and $df$ denotes the model degrees of freedom. Therefore, the CB method allows the user to generate a $\Sigma$ matrix with a particular RMSEA value, which has made it popular for use in Monte Carlo simulation studies. In the following example, I will demonstrate how to easily generate $\Sigma$ matrices using the CB model error method and the `noisemaker()` function.
 
@@ -189,53 +364,84 @@ CB_m1 <- noisemaker(mod, method = "CB", target_rmsea = 0.05)
 CB_m1
 ```
 
-It is important to know that not all target RMSEA values will lead to acceptable solutions. If the target RMSEA value is too large, $\Sigma$ might become indefinite and the `noisemaker()` function will give an error:
-
-```{r cb-error, error = TRUE}
-CB_m1 <- noisemaker(mod, method = "CB", target_rmsea = 0.5)
-```
-
-Another notable aspect of the CB method is that it attempts to find solutions such that if the (major factor) model is applied to the generated population correlation matrix with model error ($\Sigma$) using maximum likelihood, the vector of population parameters, $\gamma$, will minimize the objective function.[^cb-caveat] In practice, the CB method sometimes produces solution matrices that do not satisfy this requirement, particularly when major common factor loadings are relatively weak and the target RMSEA value is large.
-
-[^cb-caveat]: The same is also true when using ordinary least squares if the CB method is altered somewhat; see Cudeck and Browne (1992) for details.
+The solver restricts the step to the positive-definite interval and verifies the returned score. Fixed fit retains the nonzero loading pattern for the projection. Refit mode uses all EFA loading directions. A stationary point need not be the global minimum, so a failed refit or missed target raises an error.
 
 # The Wu and Browne (WB) Method
 
-In contrast to the TKL and CB methods, the WB method works by specifying a *distribution* for the population correlation matrix with model error, $\Sigma$. In particular, in the WB method $\Sigma$ follows the inverse-Wishart distribution
+The WB method samples a covariance matrix from an inverse-Wishart distribution with precision `m` and scale `m * mod$Rpop`. It then converts the draw to correlations. The target applies to the median of the resulting RMSEA distribution. Individual draws vary.
 
-$$
-(\Sigma | \Omega, m) \sim \textrm{IW}_p(m \Omega, m),
-$$
-
-where $m > p - 1$ is a user-specified precision parameter. There is a useful relationship between $m$ and RMSEA such that $1/m = \varepsilon^2 + o_p(\varepsilon^2)$ (where $\varepsilon$ denotes RMSEA). Put another way, $1/m \approx \varepsilon^2$ when $m$ is large and $\varepsilon$ is small. We can take advantage of this by choosing a target RMSEA value and then solving for $m$. For instance, if our target RMSEA value is 0.05, we get $m = 0.05^{-2} = 400$. Unfortunately, this approximation does not work particularly well when the target RMSEA value is large, particularly when the number of items ($p$) is also large.
-
-The `noisemaker()` function uses a somewhat *ad hoc* solution to this problem; Given a particular model, the `get_wb_mod()` function uses the WB method to sample `n` correlation matrices from inverse Wishart distributions using $m$ values corresponding to a reasonable range of target RMSEA values (e.g., 0.02 to 0.1). For each target RMSEA value, the observed RMSEA value is calculated for each simulated correlation matrix and the median observed RMSEA value is calculated. Next, these data are used to fit the regression model
-
-$$
-\hat{\varepsilon}_{T} = b_0 + b_1 \varepsilon_{\textrm{obs}} + b_2 \varepsilon_{\textrm{obs}}^2.
-$$
-The fitted model can then be used by plugging in the target RMSEA value to find an adjusted value that will lead to solutions with RMSEA values close to the desired level.
-
-To demonstrate how this works, let's use the model we specified previously to generate a population correlation matrix using the WB method and the `noisemaker()` function. First, we'll use the `get_wb_mod()` function to get a fitted model.
+Use `calibrate_wb()` once per model, target and fit convention. Pilot rounds grow as needed. The history reports pilot sizes, medians and approximate intervals. For a formal assessment of accuracy, score independent draws after calibration.
 
 ```{r get-wb-mod}
-wb_mod <- get_wb_mod(
-  mod,           # simFA() model specification
-  n = 50,        # Number of matrices to simulate at each target RMSEA value
-  values = 10,   # Number of target RMSEA values to test
-  lower = 0.01,  # 'lower' and 'upper' are the endpoints of the RMSEA sequence
-  upper = 0.095  
-)
-
-summary(wb_mod)
+wb_mod <- calibrate_wb(mod, .05)
+wb_mod$history
 ```
-
-Now that we have a `wb_mod`, let's use it to simulate a correlation matrix using the WB method.
 
 ```{r wb-example}
-noisemaker(mod, method = "WB", target_rmsea = 0.05, wb_mod = wb_mod)
+draw <- noisemaker(mod, method = "WB", target_rmsea = .05, wb_mod = wb_mod)
+draw$rmsea
 ```
 
-The observed RMSEA value isn't exactly 0.05, but it's relatively close. An important aspect of the WB method is that we're only controlling the distribution from which the correlation matrices are sampled and therefore have less fine-grained control of RMSEA compared to the CB or TKL methods.
+Omitting `wb_mod` runs calibration again. Existing regression models from `get_wb_mod()` remain supported for fixed fit.
 
-Another important note about the WB method is that if you don't provide a `wb_mod` model to the `noisemaker()` function when the "WB" method is specified, a model will be fitted when the function is called. This is convenient when you want to simulate only one correlation matrix, but will be much slower than providing a `wb_mod` if you're planning to simulate many correlation matrices using the same population factor model.
+# Running a simulation study
+
+The batch interface accepts the same population model used above. It stores one matrix per slice of an array. Each diagnostics row has a matching draw number.
+
+```{r batch-example}
+set.seed(42)
+population <- as_fa_model(mod)
+batch <- add_model_error(population, method_tkl(n_minor = 50),
+                         rmsea = .05, n = 10)
+batch
+dim(as.array(batch))
+batch[[1]][1:3, 1:3]
+head(fit_indices(batch))
+```
+
+## Targeting versus measuring refit
+
+The default compares the generated matrix with the original population model. Asking for more diagnostics leaves generation unchanged. In the next example, each pair of RMSEA values comes from a single matrix.
+
+```{r extra-scores}
+paired <- fit_indices(batch, refit = TRUE)
+paired[, c(".draw", "rmsea", "refit_rmsea", "refit_error")]
+```
+
+To use the EFA refit inside the solver, set the fit convention during generation.
+
+```{r refitted-target}
+refitted <- add_model_error(population, method_tkl(), rmsea = .05,
+                             n = 3, fit = "refit")
+fit_indices(refitted)
+```
+
+## Retaining failures
+
+Here the allowed variance is deliberately too small to hit the requested RMSEA. The package stops on the first failure by default. With `on_error = "keep"`, inspect the failure reasons before summarizing the successful draws. A missed TKL target can have diagnostic scores for its candidate even though the stored matrix is missing.
+
+```{r retained}
+limited <- add_model_error(population, method_tkl(v_bounds = c(.001, .002)),
+                           rmsea = .2, n = 3, on_error = "keep")
+fit_indices(limited)[, c(".draw", "converged", "attempts", "reason")]
+all(is.na(limited[[1]]))
+```
+
+## Processing draws in chunks
+
+WB calibration uses random draws before the first matrix is generated. The same calibration applies across chunk boundaries. The callback below keeps only the fit rows, so it can discard each matrix array after processing. Chunk positions start at one and the `.draw` column continues across the full study.
+
+```{r streaming}
+set.seed(42)
+pieces <- list()
+collect <- function(chunk) {
+  pieces[[length(pieces) + 1L]] <<- fit_indices(chunk)
+}
+resolved <- walk_model_error(population, method_wb(wb_mod), rmsea = .05,
+                             n = 20, chunk_size = 6, callback = collect)
+scores <- do.call(rbind, pieces)
+stopifnot(identical(scores$.draw, 1:20))
+median(scores$rmsea)
+```
+
+For a subsequent batch with the same model, target and fit convention, pass `resolved` as the method. If you need identical results across chunk sizes, keep the callback free of random-number generation.

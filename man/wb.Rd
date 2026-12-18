@@ -4,46 +4,32 @@
 \alias{wb}
 \title{Wu & Browne model error method}
 \usage{
-wb(mod, target_rmsea, wb_mod = NULL, adjust_target = TRUE)
+wb(mod, target_rmsea, wb_mod = NULL, adjust_target = TRUE, fit = "fixed")
 }
 \arguments{
 \item{mod}{A \code{fungible::simFA()} model object.}
 
 \item{target_rmsea}{(scalar) Target RMSEA value.}
 
-\item{wb_mod}{(\code{lm} object) An optional \code{lm} object used to find a target
-RMSEA value that results in solutions with RMSEA values close to the
-desired value. Note that if no \code{wb_mod} is provided, a model will be
-estimated at run time. If many population correlation matrices are going to
-be simulated using the same model, it will be considerably faster to
-estimate \code{wb_mod} ahead of time. See also \code{get_wb_mod()}.}
+\item{wb_mod}{Reusable output of \code{calibrate_wb()} or a legacy
+\code{get_wb_mod()} regression for fixed fit.}
 
-\item{adjust_target}{(TRUE; logical) Should the target_rmsea value be
-adjusted to ensure that solutions have RMSEA values that are close to the
-provided target RMSEA value? Defaults to TRUE and should stay there unless
-you have a compelling reason to change it.}
+\item{adjust_target}{If FALSE use raw precision 1 / target_rmsea^2.}
+
+\item{fit}{Target \code{"fixed"} (default) or ML EFA \code{"refit"} RMSEA.}
+}
+\value{
+A list containing the correlation draw and precision m.
+The diagnostics attribute contains the calibration when used.
 }
 \description{
 Generate a population correlation matrix using the model described in Wu and
 Browne (2015).
 }
 \details{
-The Wu and Browne method generates a correlation matrix with model
-error (\eqn{\Sigma}) using
-
-\deqn{(\Sigma | \Omega) ~ IW(m, m \Omega),}
-
-where \eqn{m ~= 1/\epsilon^2} is a precision parameter related to RMSEA
-(\eqn{\epsilon}) and \eqn{IW(m, m \Omega)} denotes an inverse Wishart
-distribution. Note that \emph{there is no guarantee that the RMSEA will be very
-close to the target RMSEA}, particularly when the target RMSEA value is
-large. Based on experience, the method tends to give solutions with RMSEA
-values that are larger than the target RMSEA values. Therefore, it might be
-worth using a target RMSEA value that is somewhat lower than what is
-actually needed. Alternatively, the \code{\link{get_wb_mod}} function can
-be used to estimate a coefficient to shrink the target RMSEA value by an
-appropriate amount so that the solution RMSEA values are close to the
-(nominal) target values.
+Draw a covariance matrix from IW(m, m Omega) and standardize
+it to a correlation matrix. Calibration targets the distribution median,
+so individual draws will vary. Reuse a calibration across repeated calls.
 }
 \examples{
 # Specify a default model using simFA()

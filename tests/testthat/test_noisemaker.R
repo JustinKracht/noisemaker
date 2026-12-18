@@ -1,7 +1,7 @@
 # Test noisemaker()
 
 library(noisemaker)
-library(fungible)
+
 
 mod <- fungible::simFA(Seed = 42)
 set.seed(42)
@@ -43,7 +43,7 @@ test_that("An error is thrown if an invalid `simFA()` object is given", {
 })
 
 test_that("A warning is given if a `simFA()` model is provided that includes model error", {
-  mod3 <- simFA(ModelError = list(ModelError = TRUE))
+  mod3 <- fungible::simFA(ModelError = list(ModelError = TRUE))
   expect_warning(noisemaker(mod3, method = "WB"))
   expect_warning(noisemaker(mod3, method = "CB"))
   expect_warning(noisemaker(mod3, method = "TKL"))

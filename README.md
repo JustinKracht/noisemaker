@@ -5,18 +5,14 @@
 
 <!-- badges: start -->
 
-[![Codecov test
-coverage](https://codecov.io/gh/JustinKracht/noisemaker/branch/main/graph/badge.svg)](https://codecov.io/gh/JustinKracht/noisemaker?branch=main)
+[![Test coverage](https://github.com/JustinKracht/noisemaker/actions/workflows/test-coverage.yaml/badge.svg?branch=main)](https://github.com/JustinKracht/noisemaker/actions/workflows/test-coverage.yaml)
 [![Lifecycle:
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 <!-- badges: end -->
 
-The goal of noisemaker is to provide functions to make it easy to
-generate population correlation matrices that fit a common factor
-analysis model imperfectly. In particular, the `noisemaker()` function
-provides an interface to three methods for generating population
-correlation matrices with RMSEA and/or CFI values that are close to
-user-specified target values.
+Generate population correlation matrices with controlled model error for
+factor analysis simulations. Choose a method, specify a target and
+generate one matrix or a batch.
 
 The [methods guide](docs/noisemaker-methods.html) walks through the
 derivations and study results. Download the HTML and open it in a
@@ -39,119 +35,126 @@ recommended), you can use:
 devtools::install_github("JustinKracht/noisemaker", build_vignettes = TRUE)
 ```
 
-## Examples
-
-In this example, the factor model has two factors, each with three
-salient items. I’ll demonstrate using the `noisemaker()` function to
-generate a population correlation matrix with model error (*Σ*) such
-that RMSEA(*Σ*, *Ω*) = 0.05, where *Ω* is the model-implied correlation
-matrix. For this first example, I’ll use the method described by [Cudeck
-and Browne (1992)](https://doi-org.ezp1.lib.umn.edu/10.1007/BF02295424).
+## Generate a batch
 
 ``` r
 library(noisemaker)
-library(fungible)
-
-# Generate a simple factor model with two factors and six items
-mod <- simFA(Model = list(NFac = 2, NItemPerFac = 3),
-             Seed = 42)
-
-(Omega <- mod$Rpop) # the model-implied correlation matrix
-#>           V1        V2        V3        V4        V5        V6
-#> V1 1.0000000 0.4493845 0.2759954 0.0000000 0.0000000 0.0000000
-#> V2 0.4493845 1.0000000 0.2796873 0.0000000 0.0000000 0.0000000
-#> V3 0.2759954 0.2796873 1.0000000 0.0000000 0.0000000 0.0000000
-#> V4 0.0000000 0.0000000 0.0000000 1.0000000 0.4493845 0.2759954
-#> V5 0.0000000 0.0000000 0.0000000 0.4493845 1.0000000 0.2796873
-#> V6 0.0000000 0.0000000 0.0000000 0.2759954 0.2796873 1.0000000
-
 set.seed(42)
-
-# Generate a population correlation matrix with model error (Sigma) using the
-# Cudeck and Browne (1992) method
-noisemaker(mod, method = "CB", target_rmsea = 0.05)
-#> $Sigma
-#>              V1           V2         V3           V4           V5          V6
-#> V1  1.000000000  0.449384535 0.27599542 -0.032181331 -0.028744381 0.009662973
-#> V2  0.449384535  1.000000000 0.27968729 -0.007370352 -0.004001275 0.035583143
-#> V3  0.275995418  0.279687285 1.00000000  0.047067522  0.051613664 0.070785224
-#> V4 -0.032181331 -0.007370352 0.04706752  1.000000000  0.449384535 0.275995418
-#> V5 -0.028744381 -0.004001275 0.05161366  0.449384535  1.000000000 0.279687285
-#> V6  0.009662973  0.035583143 0.07078522  0.275995418  0.279687285 1.000000000
-#> 
-#> $rmsea
-#> [1] 0.04999999
-#> 
-#> $cfi
-#> [1] 0.9854324
-#> 
-#> $v
-#> [1] NA
-#> 
-#> $eps
-#> [1] NA
+Lambda <- kronecker(diag(3), matrix(.6, 5, 1))
+Phi <- matrix(.3, 3, 3)
+diag(Phi) <- 1
+mod <- fa_model(Lambda, Phi)
+x <- add_model_error(mod, method_tkl(eps = .2), rmsea = .05, n = 100)
+x
+#> <noisy_cor> TKL (fixed) | 15 x 15 | 100 of 100 draws succeeded
+dim(as.array(x))
+#> [1]  15  15 100
+head(fit_indices(x)[, c(".draw", "rmsea", "cfi", "v", "eps")], 3)
+#>   .draw rmsea       cfi         v eps
+#> 1     1  0.05 0.9475573 0.1163655 0.2
+#> 2     2  0.05 0.9487077 0.1120742 0.2
+#> 3     3  0.05 0.9469992 0.1230747 0.2
 ```
 
-The `noisemaker()` function implements a method for simulating
-correlation matrices with RMSEA values close to a target value based on
-the adventitious error framework developed by [Wu and Browne
-(2015)](https://link-springer-com.ezp1.lib.umn.edu/article/10.1007/s11336-015-9451-3).
+Use `x[[1]]` to extract the first matrix. For a one-draw result,
+`as.matrix(x)` also works. If you already have a `fungible::simFA()`
+model, pass it directly or use `as_fa_model()`.
+
+| Method | Target | Interpretation |
+|----|----|----|
+| `method_tkl()` | RMSEA, CFI or both | Minor common factors introduce error. For one target the default epsilon is .2. |
+| `method_projected_tkl()` | RMSEA | Vary minor-factor concentration with `eps` while keeping the generating model stationary. Use `fit = "refit"` to check ML CFA or EFA fit. |
+| `method_cb()` | RMSEA | Each matrix targets the requested discrepancy along a projected direction. |
+| `method_wb()` | Median RMSEA | Individual draws vary. The batch shares one calibration. |
+
+### Choose what to score
+
+By default the target applies to the original model matrix. To check how
+much error an exploratory factor analysis can absorb, request an
+additional score for the same draws.
 
 ``` r
-noisemaker(mod, method = "WB", target_rmsea = 0.05)
-#> Warning in .recacheSubclasses(def@className, def, env): undefined subclass
-#> "numericVector" of class "Mnumeric"; definition not updated
-#> $Sigma
-#>             V1           V2           V3          V4           V5           V6
-#> V1  1.00000000  0.440586099  0.276744840 -0.01252130 -0.028274417 -0.029007137
-#> V2  0.44058610  1.000000000  0.293893396 -0.02663021  0.033773948  0.001035131
-#> V3  0.27674484  0.293893396  1.000000000 -0.01450089  0.008299116 -0.006544648
-#> V4 -0.01252130 -0.026630207 -0.014500889  1.00000000  0.457114670  0.295925028
-#> V5 -0.02827442  0.033773948  0.008299116  0.45711467  1.000000000  0.320625627
-#> V6 -0.02900714  0.001035131 -0.006544648  0.29592503  0.320625627  1.000000000
-#> 
-#> $rmsea
-#> [1] 0.04924298
-#> 
-#> $cfi
-#> [1] 0.9864878
-#> 
-#> $v
-#> [1] NA
-#> 
-#> $eps
-#> [1] NA
+one <- add_model_error(mod, method_cb(), rmsea = .05)
+fit_indices(one, refit = TRUE)[, c("rmsea", "refit_rmsea")]
+#>   rmsea refit_rmsea
+#> 1  0.05  0.04770102
 ```
 
-Finally, the `noisemaker()` function implements a procedure that
-optimizes the values of the parameters for the [Tucker, Koopman, and
-Linn (1969)](https://doi-org.ezp1.lib.umn.edu/10.1007/BF02290601) method
-to produce a *Σ* matrix that has both RMSEA and CFI values close to the
-user-specified targets:
+To **target** the refitted score during generation, supply
+`fit = "refit"` to `add_model_error()`. Both conventions use the specified model's
+degrees of freedom.
+
+For constrained CFA, pass lavaan syntax and a named population correlation
+matrix to `cfa_model()` and generate draws with `method_projected_tkl()`.
+
+### Check a target pair before simulation
+
+```r
+m <- fa_model(matrix(.6, 8))
+check_fit_pair(m, rmsea = c(.05, .06, .08), cfi = .95)
+ggplot2::autoplot(fit_space(m)) + ggplot2::labs(title = "Population fit")
+```
+
+At RMSEA .05, this model's fixed population CFI ranges from .961 to .980.
+An exact target of .95 is too low, but every matrix at that RMSEA passes a
+CFI minimum of .95. The shaded range covers all correlation matrices under
+fixed scoring. Individual generators can cover less. The projected TKL
+curve shows which cutoff is stricter when the generating model stays fixed.
+
+### Handle failures and large batches
+
+By default an unsuccessful draw stops the call. Use `on_error = "keep"`
+to retain its index, an NA matrix and a reason. Check
+`fit_indices(x)$converged` before analyzing retained results.
+
+For large studies, `walk_model_error()` sends one chunk at a time to
+your callback. The callback can write each chunk to disk or summarize
+it. Keep the callback free of random draws to reproduce an in-memory
+batch from the same seed.
 
 ``` r
-noisemaker(mod, method = "TKL", 
-           target_rmsea = 0.05, 
-           target_cfi = 0.95,
-           tkl_ctrl = list(optim_type = "optim"))
-#> $Sigma
-#>              V1           V2          V3          V4          V5          V6
-#> V1  1.000000000  0.500756146  0.25597318 0.003608341 -0.01291235 -0.02667746
-#> V2  0.500756146  1.000000000  0.24647748 0.004715913 -0.02456718 -0.01490170
-#> V3  0.255973178  0.246477477  1.00000000 0.012761126  0.04327002 -0.05487096
-#> V4  0.003608341  0.004715913  0.01276113 1.000000000  0.42463583  0.25647774
-#> V5 -0.012912352 -0.024567176  0.04327002 0.424635833  1.00000000  0.24572421
-#> V6 -0.026677455 -0.014901702 -0.05487096 0.256477745  0.24572421  1.00000000
-#> 
-#> $rmsea
-#> [1] 0.0679774
-#> 
-#> $cfi
-#> [1] 0.9726869
-#> 
-#> $v
-#> [1] 0.1006799
-#> 
-#> $eps
-#> [1] 0.4196303
+walk_model_error(mod, method_cb(), rmsea = .05, n = 12, chunk_size = 6,
+                 callback = function(chunk) print(range(fit_indices(chunk)$.draw)))
+#> [1] 1 6
+#> [1]  7 12
 ```
+
+### Estimate sample fit cutoffs
+
+`dynamic_cutoffs()` estimates normal ML cutoffs and power for projected TKL
+alternatives. The experimental `engine = "approx"` uses a chi-square model
+that gives the same results across error concentrations.
+
+### Migrate existing calls
+
+The original `noisemaker()` interface remains available. The new API
+requires a method and at least one target. Unlike a legacy best-effort
+TKL call, the batch API treats a missed active target as a failed draw.
+
+| Existing call or field | Batch equivalent |
+|----|----|
+| `noisemaker(mod, "TKL", .05)` | `add_model_error(mod, method_tkl(), rmsea = .05)` |
+| `noisemaker(mod, "CB", .05)` | `add_model_error(mod, method_cb(), rmsea = .05)` |
+| `noisemaker(mod, "WB", .05)` | `add_model_error(mod, method_wb(), rmsea = .05)` |
+| `tkl_ctrl = list(NMinorFac = 20)` | `method_tkl(n_minor = 20)` |
+| `draw$Sigma` | `x[[1]]` |
+| `draw$rmsea` | `fit_indices(x)$rmsea` |
+
+The fixed-epsilon TKL solver can change the distribution of minor
+loadings relative to the older two-parameter optimization. For
+compatibility, use the legacy function with
+`tkl_ctrl = list(optim_type = "optim")`. Reuse a WB batch’s `x$method`
+for the same model, target and fit convention to avoid recalibration.
+
+### Using noisemaker alongside fungible
+
+The [CRAN source for fungible
+2.4.8](https://cran.r-project.org/src/contrib/fungible_2.4.8.tar.gz)
+exports nine names also present here. Use `fungible::simFA()` for
+population models and explicit calls such as `noisemaker::noisemaker()`
+when you need the legacy interface. The batch interface has distinct
+names.
+
+See [NEWS](NEWS.md) for changes to the distribution of simulated errors
+and [validation instructions](tools/README.md) for the reproducible
+studies.

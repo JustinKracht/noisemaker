@@ -5,7 +5,7 @@
 \title{Objective function for optimizing RMSEA and CFI}
 \usage{
 obj_func(
-  par = c(v, eps),
+  par,
   Rpop,
   W,
   p,
@@ -31,7 +31,7 @@ unit column variances.}
 
 \item{p}{(scalar) Number of variables.}
 
-\item{u}{(vector) Major common factor variances.}
+\item{u}{(vector) Uniquenesses after major factors.}
 
 \item{df}{(scalar) Model degrees of freedom.}
 

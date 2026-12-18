@@ -8,7 +8,9 @@
 #' ex_mod <- fungible::simFA(Seed = 42)
 #' semify(mod = ex_mod)
 semify <- function(mod) {
+  mod <- check_model(mod)
   L <- mod$loadings
+  colnames(L) <- paste0("F", seq_len(ncol(L)))
   Phi <- mod$Phi
   u <- 1 - mod$h2
 
