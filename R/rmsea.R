@@ -31,21 +31,5 @@
 #' rmsea(Sigma, Omega, k = 3)
 
 rmsea <- function(Sigma, Omega, k) {
-  if (!is.matrix(Sigma) | !is.matrix(Omega)) {
-    stop("Sigma and Omega must be matrices.", call. = F)
-  } else if (all.equal(Sigma, t(Sigma)) != TRUE) {
-    stop("Sigma must be a symmetric matrix.", call. = F)
-  } else if (all.equal(Omega, t(Omega)) != TRUE) {
-    stop("Omega must be a symmetric matrix.", call. = F)
-  } else if (all.equal(dim(Omega), dim(Sigma)) != TRUE) {
-    stop("Sigma and Omega must have the same dimensions.", call. = F)
-  } else if (!is.numeric(k) | ((k %% 1) != 0) | k < 0) {
-    stop("`k` must be a non-negative integer.\n",
-         crayon::cyan("\u2139"), " You've specified ", k, " as `k`.", call. = F)
-  }
-
-  p <- nrow(Sigma)
-  df <- (p * (p - 1) / 2) - (p * k) + (k * (k - 1) / 2)
-  Fm <- log(det(Omega)) - log(det(Sigma)) + sum(diag(Sigma %*% solve(Omega))) - p
-  sqrt(Fm / df)
+  fixed_values(Sigma, Omega, efa_df(nrow(Sigma), k))$rmsea
 }

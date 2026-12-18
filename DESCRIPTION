@@ -16,21 +16,19 @@ License: GPL (>= 3) + file LICENSE
 Encoding: UTF-8
 LazyData: true
 Imports: 
-    crayon (>= 1.4.1),
     GA (>= 3.2.1),
     MASS (>= 7.3.54),
-    MBESS (>= 4.8.0),
-    MCMCpack (>= 1.5.0),
-    sem (>= 3.1-11),
-    methods (>= 4.3.2)
-RoxygenNote: 7.3.0
+    sem (>= 3.1-11)
 Suggests: 
     knitr,
+    MBESS (>= 4.8.0),
     covr (>= 3.5.1),
-    testthat (>= 3.0.0),
+    testthat (>= 3.2.0),
     rmarkdown,
     fungible,
+    lavaan,
     cluster
 Config/testthat/edition: 3
 Roxygen: list(markdown = TRUE)
 VignetteBuilder: knitr
+Config/roxygen2/version: 8.1.2

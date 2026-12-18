@@ -29,8 +29,11 @@ test_that("Function output has the expected dimension and type", {
   expect_false(any(abs(Sigma) > 1))
 })
 
-test_that("Error is thrown if Sigma is indefinite", {
-  expect_error(cb(mod, target_rmsea = .5))
+test_that("CB brackets high targets inside the positive definite interval", {
+  S <- cb(mod, target_rmsea = .5)
+  expect_true(all(is.finite(chol(S))))
+  expect_equal(rmsea(S, mod$Rpop, 3), .5)
+  expect_error(cb(fixture(15), 1), "positive-definite interval")
 })
 
 test_that("RMSEA value is in the ballpark of the target RMSEA value", {
