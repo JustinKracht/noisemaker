@@ -15,7 +15,7 @@ computed refit scores are reused. Failed draws retain missing refit scores.}
 \value{
 A data frame with one row per draw. Attempts count loading draws,
 not objective evaluations. Convergence indicates successful generation,
-including target checks for TKL and CB. The WB precision is in \code{m}.
+including target checks for TKL, projected TKL and CB. The WB precision is in \code{m}.
 See \code{x$method$calibration$history} for WB pilot diagnostics. A retained
 TKL miss includes the best candidate's indices and parameters.
 }

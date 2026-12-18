@@ -1,11 +1,11 @@
 #' Generate one or more population correlation matrices with model error
 #'
-#' @param mod A [fa_model()], loading matrix or model accepted by [as_fa_model()].
-#' @param method A [method_tkl()], [method_cb()] or [method_wb()] specification.
+#' @param mod A [cfa_model()] for projected TKL, [fa_model()], loading matrix or model accepted by [as_fa_model()].
+#' @param method A [method_tkl()], [method_projected_tkl()], [method_cb()] or [method_wb()] specification.
 #' @param rmsea,cfi Requested indices. Supply at least one. Only TKL supports
 #'   CFI. Joint targets require a free epsilon. WB targets a distribution median.
 #' @param n Positive integer number of draws.
-#' @param fit Use `"fixed"` (default) or `"refit"` for ML EFA targeting.
+#' @param fit Use `"fixed"` (default) or `"refit"` for ML targeting under the specified CFA or EFA.
 #' @param on_error Use `"stop"` to stop at the first unsuccessful draw or
 #'   `"keep"` to retain its index, an NA matrix and the failure reason.
 #'   Configuration and calibration errors always stop the call.
@@ -37,10 +37,12 @@ prepare_generation <- function(mod, method, rmsea, cfi, n, fit, on_error) {
   if (!identical(on_error, "stop") && !identical(on_error, "keep")) {
     stop("on_error must be 'stop' or 'keep'.")
   }
-  if (!inherits(method, "noise_method") || !method$name %in% c("TKL", "WB", "CB")) {
-    stop("Supply method_tkl(), method_cb() or method_wb().")
+  if (!inherits(method, "noise_method") || !method$name %in% c("TKL", "WB", "CB", "Projected TKL")) {
+    stop("Supply method_tkl(), method_projected_tkl(), method_cb() or method_wb().")
   }
-  mod <- as_fa_model(mod)
+  cfa <- inherits(mod, "cfa_model")
+  if (cfa && method$name != "Projected TKL") stop("CFA requires method_projected_tkl().")
+  if (!cfa) mod <- as_fa_model(mod)
   if (!is.null(cfi) && method$name != "TKL") stop("Only method_tkl() supports CFI.")
   if (method$name == "TKL") {
     ctrl <- method$control
@@ -63,11 +65,16 @@ prepare_generation <- function(mod, method, rmsea, cfi, n, fit, on_error) {
     }
   }
   projection <- if (method$name == "CB" && rmsea > 0) cb_projection(mod, fit)
+  if (method$name == "Projected TKL" && rmsea > 0) {
+    warn_drift(mod, rmsea)
+    projection <- if (cfa) cfa_projection(mod) else cb_projection(mod, "refit", fisher = TRUE)
+  }
   list(model = mod, method = method, rmsea = rmsea, cfi = cfi, projection = projection,
        fit = fit, on_error = on_error, n = n)
 }
 
 generate_draw <- function(spec) {
+  if (spec$method$name == "Projected TKL") return(projected_tkl_sample(spec))
   if (!is.null(spec$projection)) {
     return(cb_sample(spec$model, spec$rmsea, spec$fit, spec$model$df, spec$projection))
   }
@@ -121,4 +128,13 @@ generate_chunk <- function(spec, ids, call) {
   structure(list(sigma = sigma, model = model, method = method,
                  settings = spec[c("rmsea", "cfi", "fit", "on_error", "n")],
                  fit = rows, call = call), class = "noisy_cor")
+}
+
+warn_drift <- function(mod, rmsea) {
+  baseline <- -2 * sum(log(diag(chol(mod$Rpop))))
+  if (mod$df * rmsea^2 > .3 * baseline) {
+    warning("Target discrepancy exceeds 30% of the generating independence discrepancy. ",
+            "This exploratory threshold flags possible refit drift. Check fit = 'refit'.",
+            call. = FALSE)
+  }
 }
