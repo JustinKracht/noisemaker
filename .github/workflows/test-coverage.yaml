@@ -24,7 +24,7 @@ jobs:
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           dependencies: '"all"'
-          extra-packages: any::covr
+          extra-packages: any::covr any::xml2
 
       - name: Require 100 percent package test coverage
         run: |
