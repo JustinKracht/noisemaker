@@ -1,0 +1,551 @@
+---
+title: "Projected TKL and population fit"
+subtitle: "Noisemaker  |  Three simulation studies and mathematical derivations"
+output:
+  html_document:
+    self_contained: true
+    math_method: mathml
+    toc: true
+    toc_depth: 2
+    code_folding: hide
+    code_download: true
+    theme: readable
+params:
+  rerun: false
+---
+
+<style>
+.main-container {max-width: 970px !important}
+h1,h2,h3 {color:#124752;line-height:1.22}
+h1 {font-size: 32px} h2 {font-size: 25px;margin-top:1.6em}
+body {font-size:16px;line-height:1.6}
+table {font-variant-numeric:tabular-nums;font-size:14px}
+blockquote {border-left:4px solid #007773;background:#eef7f6;font-size:1em}
+math[display="block"] {overflow-x:auto;padding:.5em 0}
+pre {max-height:32em}
+</style>
+
+```{r setup, include=FALSE}
+library(noisemaker)
+library(ggplot2)
+knitr::opts_chunk$set(fig.width=8.2, fig.height=4.3, dpi=135,
+                      out.width="100%", message=FALSE, error=FALSE)
+theme_set(theme_minimal(base_size=12) +
+  theme(panel.grid.minor=element_blank(), legend.position="top",
+        strip.text=element_text(face="bold", colour="#154752"),
+        plot.title=element_text(face="bold", size=14)))
+tab <- function(x, digits=3) knitr::kable(x, digits=digits, row.names=FALSE)
+```
+
+These studies ask three questions about model error in factor analysis. Can we vary its shape while holding population RMSEA fixed? Which combinations of population RMSEA and CFI are mathematically attainable? How well do simulated cutoffs work on new samples?
+
+| Decision | Evidence from these experiments |
+|:---|:---|
+| Choose a population generator | Projected TKL preserved fixed fit. Concentrated error sometimes changed the best numerical refit. |
+| Choose joint fit targets | All 4,500 test matrices fell inside the fixed-model limits. Exact targets and passing both cutoff rules are different questions. |
+| Choose a sample size | At RMSEA .05 in an eight-item one-factor model, estimated power was below .50 at 200 observations and above .82 at 500. |
+
+The first two sections derive the population results. The final section evaluates a sampling approximation. Throughout, RMSEA denotes root mean square error of approximation and CFI denotes comparative fit index. EFA and CFA denote exploratory and confirmatory factor analysis. Expand the code panels to inspect each calculation.
+
+# 1. Projected TKL under refitting
+
+> All 3,200 fixed population scores reached their target. At RMSEA .15 with the most concentrated error, 98 of 100 exploratory refits and 14 of 100 confirmatory refits missed it. The distinction matters when designing a study that will re-estimate the model.
+
+## From minor factors to a stationary model
+
+Let $\Omega=\Omega(\theta_0)$ be a positive definite model correlation matrix for $p$ indicators, $P=\Omega^{-1}$, and $S=\Omega+E$ the population after adding error. We use the normal maximum likelihood discrepancy
+
+$$
+F(S,\Omega)=\operatorname{tr}(PS)-p+\log|\Omega|-\log|S|.
+$$
+
+Let $d>0$ be model degrees of freedom. The fixed population RMSEA is $\sqrt{F/d}$. Our aim is to choose the shape of $E$ using minor common factors while keeping the generating parameters stationary for ML.
+
+**Start with TKL loadings.** Draw independent standard normals $Z_{ij}$ for $j=1,\ldots,50$. Given residual variances $u_i$, set
+
+$$
+B_{ij}=Z_{ij}(1-\epsilon)^{j-1},\qquad
+W_{ij}=\sqrt{u_i}\,B_{ij}/\|B_{i\cdot}\|_2 .
+$$
+
+The first column always has weight one. At $\epsilon=0$ the columns have equal weights. At $\epsilon=1$ only the first survives. Set $E_0=WW^\top$ with its diagonal replaced by zero. This gives an initial direction. Projection changes the implied minor-factor structure, so the final scale has no direct interpretation as a fraction of residual variance.
+
+**Find the scores that must vanish.** For a permissible change $A$ in the fitted covariance, differentiating the inverse and log determinant gives
+
+$$
+\left.\frac{d}{dt}F(S,\Omega+tA)\right|_{t=0}
+=\operatorname{tr}(PA)-\operatorname{tr}(PAP S)
+=-\operatorname{tr}(PAP E).
+$$
+
+Thus $E$ must be orthogonal to every model derivative under the Gaussian Fisher inner product $\langle A,E\rangle=\operatorname{tr}(PAP E)/2$. This condition is exact at $\Omega$, including after multiplying $E$ by any admissible scalar.
+
+For EFA, differentiate $\Lambda\Phi\Lambda^\top+\Psi$ with respect to all loadings, factor correlations and uniquenesses. Item rescaling gives tangent directions $D\Omega+\Omega D$ for diagonal $D$. Orthogonality implies $\operatorname{diag}(PE)=0$ and hence $\operatorname{tr}(PE)=0$. To see why the error diagonal also vanishes, put $G=PEP$. Free uniquenesses give $\operatorname{diag}(G)=0$ and free loadings give $G\Lambda=0$ for invertible $\Phi$. Therefore $E=\Omega G\Omega=\Psi G\Psi$ has zero diagonal.
+
+For CFA, let $\Delta$ be the Jacobian of the lower triangle of $\Omega$ with respect to free parameters. For equality constraints $h(\theta)=0$, let $N$ span the null space of $h'(\theta_0)$. The columns of $\Delta N$ give admissible derivatives after unpacking them into symmetric matrices. With no equalities, use $\Delta$. The implementation projects against both directions for inequality-constrained parameters and enforces the inequalities on refit. Boundary solutions need separate inference.
+
+**Compute the nearest error in the Fisher metric.** Factor $\Omega=V^\top V$ and write $H(A)=V^{-\top}AV^{-1}$. Cyclic permutation of a trace gives
+
+$$
+\operatorname{tr}(PAP E)=\operatorname{tr}\{H(A)H(E)\}.
+$$
+
+Stack the lower triangle of each whitened matrix, multiplying off-diagonal entries by $\sqrt{2}$ so dot products equal Frobenius inner products. Call this stacking operation $s$. Form $X$ from columns $s(H(A_j))$. Under CFA explicitly include $s(I)$ and $s(v_iv_i^\top)$, where $v_i$ is column $i$ of $V$. They impose zero trace in whitened coordinates and zero diagonal after transforming back. This matters when parameter restrictions prevent item rescaling.
+
+If $Q$ is an orthonormal basis for the columns of $X$ from a rank-revealing QR decomposition, the least-squares residual and the resulting error direction are
+
+$$
+z=(I-QQ^\top)s(H(E_0)),\qquad
+E=V^\top s^{-1}(z)V.
+$$
+
+A zero residual leaves no direction to scale. The projection removes only the component required by these linear restrictions.
+
+## Scaling to RMSEA
+
+Let $\lambda_i$ be the eigenvalues of $H(E)$. Congruence implies $S(t)=\Omega+tE$ is positive definite precisely when every $1+t\lambda_i>0$. A nonzero traceless $H(E)$ has both signs of eigenvalues. Along the positive ray,
+
+$$
+F(t)=\sum_i[t\lambda_i-\log(1+t\lambda_i)],\qquad
+F'(t)=t\sum_i\frac{\lambda_i^2}{1+t\lambda_i}>0.
+$$
+
+The discrepancy starts at zero and diverges as $t$ approaches $-1/\min_i\lambda_i$. A unique positive solution therefore exists for $F(t)=d r^2$ at target RMSEA $r>0$. The algorithm brackets the root just inside the positive-definite interval. At zero it returns $\Omega$.
+
+For a unit diagonal the independence discrepancy is $-\log|S|$. Since $\operatorname{tr}(PE)=0$, this equals $F-\log|\Omega|$. Writing $q=d r^2/(-\log|\Omega|)$ gives predicted CFI $1/(1+q)$. Stationarity alone places no lower bound on how much another fit can improve the discrepancy.
+
+## A paired population experiment
+
+Two correlated factors ($\phi=.30$) each have five primary loadings of .55. Indicator four also loads .20 on the second factor. EFA frees the loading pattern ($d=26$). CFA specifies the cross-loading and constrains the first primary loading on each factor to be equal ($d=34$). Both analyses use the same population.
+
+We reused 100 independent starting directions across all 32 conditions. Each direction was projected separately for each analysis and concentration. Within a condition we checked positive definiteness, unit diagonal, trace, RMSEA and CFI. We generated with fixed scoring first so that refit failures could not remove matrices from the evaluation. EFA used two starting values for uniquenesses and a .005 lower bound. CFA used a single lavaan ML fit. A miss means absolute RMSEA error above $10^{-6}$ after refitting. A failed fit counts separately.
+
+
+```{r projection-design, warning=FALSE}
+if (params$rerun || !file.exists("projection.rds")) {
+  # One shared population with two different analysis models.
+  L <- kronecker(diag(2), matrix(.55, 5))
+  L[4, 2] <- .2
+  O <- fa_model(L, .7 * diag(2) + .3)$Rpop
+  dimnames(O) <- list(letters[1:10], letters[1:10])
+  syntax <- "A =~ x*a + b + c + d + e
+             B =~ x*f + g + h + i + j + d"
+  models <- list(EFA = fa_model(L, .7 * diag(2) + .3),
+                 CFA = cfa_model(syntax, O))
+  design <- expand.grid(model = names(models), target = c(.03, .06, .10, .15),
+                        eps = c(0, .2, .5, 1), stringsAsFactors = FALSE)
+  run_cell <- function(i) {
+    cell <- design[i, ]
+    m <- models[[cell$model]]
+    set.seed(52117) # paired directions across conditions
+    batch <- add_model_error(m, method_projected_tkl(cell$eps),
+                             rmsea = cell$target, n = 100, on_error = "keep")
+    fixed <- fit_indices(batch)
+    ratio <- m$df * cell$target^2 / (-as.numeric(determinant(O)$modulus))
+    inspect_draw <- function(j) {
+      S <- batch[[j]]
+      stopifnot(fixed$converged[j], max(abs(diag(S) - 1)) < 1e-10,
+                min(eigen(S, symmetric = TRUE, only.values = TRUE)$values) > 0)
+      E <- S - O
+      eig <- eigen(E, symmetric = TRUE, only.values = TRUE)$values
+      refit <- tryCatch(evaluate_fit(m, S, "refit")$rmsea,
+                        error = function(e) NA_real_)
+      data.frame(draw = j, fixed = fixed$rmsea[j], refit,
+                 trace = sum(diag(solve(O, E))),
+                 cfi_gap = fixed$cfi[j] - 1 / (1 + ratio),
+                 concentration = max(eig)^2 / sum(eig^2))
+    }
+    out <- do.call(rbind, lapply(seq_len(100), inspect_draw))
+    data.frame(model = cell$model, target = cell$target, eps = cell$eps,
+               df = m$df, ratio, out)
+  }
+  results <- do.call(rbind, lapply(seq_len(nrow(design)), run_cell))
+} else {
+  results <- readRDS("projection.rds")
+}
+```
+
+
+## Shape and target recovery
+
+```{r projection-check}
+a <- results
+a$failed <- is.na(a$refit)
+a$miss <- !a$failed & abs(a$refit - a$target) > 1e-6
+a$hit <- !a$failed & !a$miss
+stopifnot(max(abs(a$fixed-a$target)) < 1e-8, max(abs(a$trace)) < 1e-8,
+          max(abs(a$cfi_gap)) < 1e-8)
+tab(data.frame(Check=c("Fixed RMSEA error", "Trace", "CFI prediction error"),
+    Maximum=format(c(max(abs(a$fixed-a$target)),max(abs(a$trace)),
+                     max(abs(a$cfi_gap))), scientific=TRUE, digits=3)))
+```
+
+Every matrix passed the diagonal and definiteness checks. To quantify how much shape survives projection we divided the square of the largest positive eigenvalue of $E$ by the sum of all squared eigenvalues. The fraction is invariant to scaling. The figure uses each direction once per analysis and concentration.
+
+```{r projection-shape, fig.alt="Larger epsilon increases the share of error in the leading eigenvalue in both analyses."}
+ggplot(subset(a,target==.06), aes(factor(eps), concentration, fill=model)) +
+  geom_boxplot(width=.55, outlier.size=.8) +
+  scale_fill_manual(values=c(CFA="#007574", EFA="#C15C2D")) +
+  facet_wrap(~model) + guides(fill="none") +
+  labs(x="Epsilon",y="Leading share of squared error",
+       title="Concentrating the initial error changes the projected error")
+```
+
+The mean leading share rose from .36 to .76 in EFA and from .32 to .74 in CFA. The table gives counts per 100 attempts, with the two smaller targets pooled only in the text. At .03 and .06 all 1,600 refits matched.
+
+```{r projection-table}
+counts <- aggregate(cbind(hit,miss,failed) ~ model + target + eps + ratio, a, sum)
+tab(subset(counts, target >= .10))
+```
+
+## Interpreting the .30 warning
+
+The package flags $q>.30$. Only the .15 target triggered it here. Of 800 flagged attempts, 283 refits missed and one failed. Among 2,400 unflagged attempts, nine missed, all in EFA at .10 with $\epsilon=1$. At .15 the EFA miss count ranged from 5 to 98 per 100 while $q$ stayed constant. The warning cannot serve as a guarantee or a universal threshold.
+
+For 100 independent draws in one condition, the worst-case binomial Monte Carlo standard error is five percentage points. A zero count still allows a true miss probability near 3% by the one-sided 95% bound $1-.05^{1/100}$. Paired directions make cell comparisons dependent. Differences across analysis types also reflect degrees of freedom and different optimizers. Agreement of numerical scores does not establish global optimality or recovery of individual parameters.
+
+**Practical recommendation.** Use `fit = "refit"` when the study concerns refitted RMSEA. Preserve failed attempts with `on_error = "keep"` and report their frequency by concentration and target.
+
+
+# 2. The attainable region for fixed population fit
+
+> At RMSEA .05, an eight-item model forces CFI above .961. A 50-item model in this study cannot exceed .767. An identical target of .95 is too low for the first model and too high for the second.
+
+## Deriving the projected curve
+
+Fix a positive definite model correlation matrix $\Omega$ with $d>0$ degrees of freedom. Let $S$ vary over positive definite correlation matrices of the same size $p$. Set $P=\Omega^{-1}$, $E=S-\Omega$, $L=\operatorname{tr}(PE)$ and $B_0=-\log|\Omega|$. Under normal population ML,
+
+$$
+F=\operatorname{tr}(PS)-p+\log|\Omega|-\log|S|
+=L-B_0+B,\qquad B=-\log|S|.
+$$
+
+Here $B$ is the discrepancy of the independence model, which fits the unit variances. At RMSEA $r$, let $f=d r^2$. With $B>0$ we obtain
+
+$$
+B=f+B_0-L,\qquad \mathrm{CFI}=1-\frac{f}{f+B_0-L}.
+$$
+
+The projected method enforces $L=0$. Put $\kappa=B_0/d$ and solve first for CFI and then for $r$ at CFI $c$:
+
+$$
+c=\frac{\kappa}{\kappa+r^2},\qquad
+r=\sqrt{\kappa(1-c)/c}.
+$$
+
+Consequently, for $0<c<1$, RMSEA at most $r$ and CFI at least $c$ are equally restrictive along this curve when $\kappa=r^2c/(1-c)$. Smaller $\kappa$ makes CFI stricter. Other error directions may have nonzero $L$.
+
+## Deriving both boundaries
+
+**Reduce the problem to a linear objective.** For fixed $f>0$, CFI decreases with $L$ because its derivative is $-f/B^2$. The upper CFI endpoint minimizes $\operatorname{tr}(PS)$ and the lower endpoint maximizes it. We can replace the equality $F=f$ with the convex set
+
+$$
+\mathcal K_f=\{S\succ 0:\ \operatorname{diag}(S)=\mathbf 1,\quad F(S,\Omega)\le f\}.
+$$
+
+To see why this works, the second directional derivative of $-\log|S|$ along nonzero symmetric $A$ is $\operatorname{tr}(S^{-1}A S^{-1}A)>0$. Thus $F$ is strictly convex. The diagonal bounds the entries and the log determinant excludes singular limits at finite $f$. The set is compact, and $\Omega$ is strictly feasible relative to the diagonal constraint. For $\Omega\ne I$, $P$ has an off-diagonal entry, so a small zero-diagonal perturbation can improve either linear objective at an interior point. Both optima must lie on $F=f$ and strict convexity makes each unique.
+
+**Solve the multiplier equations.** Minimize $s\operatorname{tr}(PS)$ with $s=+1$ for the upper CFI endpoint and $s=-1$ for the lower. Introduce multiplier $\mu\ge0$ for discrepancy and vector $b$ for the diagonal. Differentiating the Lagrangian gives
+
+$$
+sP+\mu(P-S^{-1})+\operatorname{Diag}(b)=0.
+$$
+
+The off-diagonal condition excludes $\mu=0$. Rearrange to obtain
+
+$$
+S^{-1}=aP+\operatorname{Diag}(z),\qquad
+a=1+s/\mu,\quad z=b/\mu.
+$$
+
+The upper CFI branch uses $a>1$. The lower branch uses $a<1$, which can include negative values. At $a=1$ the solution is the original model. At $a=0$ the solution is independence.
+
+**Enforce unit variances.** At fixed $a$, write $M=aP+\operatorname{Diag}(z)$ and minimize $\mathbf 1^\top z-\log|M|$ over $M\succ0$. With $S=M^{-1}$, the gradient and Hessian are
+
+$$
+g_i=1-S_{ii},\qquad H_{ij}=S_{ij}^2.
+$$
+
+The Schur product theorem gives a positive definite Hessian. The implementation applies a damped Newton update in the diagonal, using the previous solution to initialize nearby problems. A zero gradient is precisely the correlation-matrix condition.
+
+**Find the requested discrepancy.** Let $S(a)$ solve the diagonal problem. It minimizes $a\operatorname{tr}(PS)-\log|S|$ at unit diagonal. Comparing optimality at any two values of $a$ shows that $T(a)=\operatorname{tr}(PS(a))$ decreases as $a$ increases. Differentiating along the path and using $\operatorname{diag}(S')=0$ gives
+
+$$
+\frac{dF}{da}=\operatorname{tr}\{(P-S^{-1})S'(a)\}=(1-a)T'(a).
+$$
+
+Moving away from one increases discrepancy on either branch. The solver expands a bracket and finds the root of $F-f=0$ separately on each side. Substitution into $1-f/B$ gives the two limits. No grid over factor loadings or random search is needed.
+
+For $p\ge3$, the boundary is connected. One way to see this is to follow each unit direction in the zero-diagonal space out from $\Omega$. Strict convexity and divergence at singularity give exactly one intersection with $F=f$, continuous in direction. The sphere of directions remains connected even after removing the single direction to independence. Hence intermediate CFI scores also occur. At $S=I$, CFI is undefined and its limiting lower endpoint is $-\infty$. When $f=0$ and $\Omega\ne I$, only CFI one occurs. An independence generating model is excluded. Numerical conditioning can limit the solver near singularity.
+
+## Checking containment and sharpness
+
+The first check uses three generating models with EFA degrees of freedom.
+
+* **Equal.** Eight indicators load .60 on one factor.
+* **Correlated.** Three factors correlate .30. Each has loadings .40, .50, .60, .70 and .80.
+* **Weak.** Ten independent factors each have five loadings of .40.
+
+For each model we sampled 300 symmetric zero-diagonal directions from normal entries. We followed each direction to five target discrepancies using a separate determinant-based root calculation. This gave 4,500 matrices across 900 independent directions. The containment tolerance was $10^{-7}$ in CFI. A random search can expose a violated bound but cannot establish sharpness.
+
+The second check computes the extrema independently for the equal-loading model. Permuting indicators leaves its objective and constraints unchanged. Uniqueness forces each endpoint to be equicorrelated. For off-diagonal correlation $z$, the eigenvalues are $1-z$ with multiplicity $p-1$ and $1+(p-1)z$ once. For generating correlation $\rho=.36$, write
+
+$$
+D(z)=(p-1)\log(1-z)+\log(1+(p-1)z).
+$$
+
+The two roots, one on either side of $\rho$, satisfy
+
+$$
+f=(p-1)\frac{1-z}{1-\rho}
++\frac{1+(p-1)z}{1+(p-1)\rho}-p+D(\rho)-D(z).
+$$
+
+Direct substitution gives $1+f/D(z)$ without the matrix boundary solver.
+
+
+```{r boundaries-design, warning=FALSE}
+if (params$rerun || !file.exists("boundaries.rds")) {
+  # Correlated factors with unequal loadings, weak blocks and one symmetric model
+  L <- kronecker(diag(3), matrix(seq(.4, .8, .1), 5))
+  models <- list(Equal = fa_model(matrix(.6, 8)),
+                 Correlated = fa_model(L, .7 * diag(3) + .3),
+                 Weak = fa_model(kronecker(diag(10), matrix(.4, 5))))
+  targets <- c(.025, .05, .065, .08, .10)
+  set.seed(15320)
+  run_model <- function(name) {
+    m <- models[[name]]
+    O <- m$Rpop
+    p <- nrow(O)
+    P <- solve(O)
+    ld <- function(A) as.numeric(determinant(A, logarithm = TRUE)$modulus)
+    bounds <- fit_space(m, targets)$curve
+    # Compare independent directions with the limits at the same discrepancy.
+    one <- function(j) {
+      A <- matrix(rnorm(p^2), p)
+      E <- (A + t(A)) / 2
+      diag(E) <- 0
+      W <- solve(chol(O))
+      edge <- -1 / min(eigen(t(W) %*% E %*% W, symmetric = TRUE,
+                             only.values = TRUE)$values)
+      loss <- function(t) t * sum(P * E) - ld(O + t * E) + ld(O)
+      vapply(targets, function(r) {
+        f <- m$df * r^2
+        t <- uniroot(function(t) loss(t) - f, c(0, edge * (1 - 1e-12)),
+                     tol = 1e-13)$root
+        S <- O + t * E
+        stopifnot(max(abs(diag(S) - 1)) < 1e-10, abs(loss(t) - f) < 1e-6)
+        1 + f / ld(S)
+      }, numeric(1))
+    }
+    samples <- replicate(300, one(1))
+    data.frame(model = name, bounds, min_seen = apply(samples, 1, min),
+               max_seen = apply(samples, 1, max),
+               outside = rowSums(samples < bounds$cfi_min - 1e-7 |
+                                 samples > bounds$cfi_max + 1e-7))
+  }
+  coverage <- do.call(rbind, lapply(names(models), run_model))
+  # For equal loadings the optimizer must respect every permutation.
+  symmetric <- function(r) {
+    p <- 8
+    f <- 20 * r^2
+    ld <- function(z) (p - 1) * log1p(-z) + log1p((p - 1) * z)
+    loss <- function(z) (p - 1) * (1 - z) / .64 +
+      (1 + (p - 1) * z) / (1 + (p - 1) * .36) - p + ld(.36) - ld(z)
+    vapply(list(c(-1/7 + 1e-8, .36), c(.36, .999)), function(interval) {
+      z <- uniroot(function(z) loss(z) - f, interval, tol = 1e-13)$root
+      1 + f / ld(z)
+    }, numeric(1))
+  }
+  analytic <- t(vapply(targets, symmetric, numeric(2)))
+  results <- list(coverage = coverage, analytic = analytic)
+} else {
+  results <- readRDS("boundaries.rds")
+}
+```
+
+
+## Results
+
+```{r boundary-check}
+b <- results$coverage
+gap <- max(abs(results$analytic - as.matrix(b[b$model=="Equal", c("cfi_min","cfi_max")])))
+stopifnot(sum(b$outside)==0, gap < 1e-8)
+tab(b[b$rmsea==.05, ])
+```
+
+All 4,500 scores fell inside the computed limits. Across ten endpoint comparisons the largest absolute difference from the scalar solution was `r format(gap, digits=3, scientific=TRUE)`. For the weak model at .05, the extreme negative lower CFI occurs because the independence discrepancy can be very small relative to $f$. These are unclipped population scores.
+
+```{r boundary-figure, fig.alt="The full feasible CFI range is wider than the observed random range, especially in the weak model."}
+ggplot(b, aes(rmsea, projected_cfi)) +
+  geom_ribbon(aes(ymin=cfi_min,ymax=cfi_max,fill="All matrices")) +
+  geom_linerange(aes(ymin=min_seen,ymax=max_seen,colour="Sampled range"),
+                 linewidth=1.5) +
+  geom_line(aes(colour="Projected TKL"), linewidth=.85) +
+  geom_point(size=1.3, colour="#004955") +
+  facet_wrap(~model, nrow=1) +
+  theme(panel.spacing.x = grid::unit(1.4, "lines")) +
+  scale_fill_manual(NULL, values=c("All matrices"="#B5E0DA")) +
+  scale_colour_manual(NULL, values=c("Sampled range"="#C05019","Projected TKL"="#004955")) +
+  scale_x_continuous(breaks=c(.025,.05,.08,.10), labels=c(".025",".05",".08",".10")) +
+  coord_cartesian(ylim=c(0,1)) +
+  labs(title="At the same RMSEA, models allow different CFI ranges",
+       x="Population RMSEA", y="Population CFI",
+       caption="Shading interpolates five calculated pairs of endpoints. Negative CFI is clipped for display.")
+```
+
+```{r boundary-table}
+tab(b)
+```
+
+**Applied interpretation.** Use `check_fit_pair()` before optimizing a joint target. For the equal model, exact CFI .95 at RMSEA .05 is unattainable because every admissible matrix exceeds .95. Every one of those matrices passes a CFI minimum of .95. For the weak model, even the maximum falls short. The limits cover all positive definite correlations under fixed normal ML. A generator can cover much less. Refitting, sample corrections and robust statistics change the question.
+
+
+# 3. Dynamic cutoffs in normal samples
+
+> For eight indicators at population RMSEA .05, both indices had less than .50 power at $N=200$ in every simulated condition. At $N=500$, power ranged from .828 to .891. This comparison concerns one-factor EFA under normal sampling.
+
+## What the two engines estimate
+
+The simulation engine estimates upper RMSEA and lower CFI quantiles under a correct model. It then measures how often samples from fresh projected TKL alternatives cross those thresholds. The null model is shared across concentrations, so the thresholds are common within a design. Power can differ by concentration. Each rule acts alone. These are marginal error rates, not a joint decision rule.
+
+Let $T$ be the normal ML model statistic, $T_b$ its independence counterpart, $d$ the model degrees of freedom and $d_b=p(p-1)/2$. We use $T=NF_{ML}$ with the covariance divided by $N$. Define $U=\max(T-d,0)$ and $D=\max(U,T_b-d_b)$. The sample indices are
+
+$$
+\widehat r=\sqrt{U/(Nd)},\qquad
+\widehat c=1-U/D
+$$
+
+with $\widehat c=1$ if $D=0$. These finite-sample conventions differ from the population indices used to derive the attainable region.
+
+## Where the approximation comes from
+
+The usual local-alternative rationale suggests approximating $T$ by a noncentral chi-square with $d$ degrees of freedom and noncentrality $N d r^2$. For a projected population with model correlation matrix $\Omega$, the trace restriction implies $F_b-F=-\log|\Omega|=B_0$. If we additionally approximate the baseline increment as independent of $T$, matching the difference in degrees of freedom and noncentrality suggests
+
+$$
+T\sim\chi^2_d(Ndr^2),\qquad
+J\sim\chi^2_{d_b-d}(NB_0),\qquad T_b=T+J .
+$$
+
+Use $r=0$ for calibration. This construction forces the chosen marginal noncentralities and requires $d_b>d$. The population identity does **not** imply independence or chi-square sampling laws. In particular, independence can be a singular submodel for factor analysis. Fixed alternatives, parameter boundaries and changes of optimum can invalidate the approximation. Its distribution is identical for all concentrations.
+
+## Simulation design
+
+We crossed sample sizes 200, 500 and 1,000 with eight one-factor loadings all equal to .40 or .70. We fitted a one-factor EFA ($d=20$, $d_b=28$). At each of the six conditions:
+
+* Simulate 1,000 null samples and estimate the 95th percentile of RMSEA and 5th percentile of CFI.
+* Attempt 1,000 alternative samples per $\epsilon$ of 0, .2 and .5. Each attempt starts with a fresh population at RMSEA .05 checked by refitting. The engine draws a Wishart matrix with $N-1$ degrees of freedom, divides by $N$ and refits. For EFA, standardizing to correlations leaves the unrestricted scale fit unchanged.
+* Compare with 100,000 simulated pairs of chi-square statistics under each of the null and alternative laws.
+* Generate 1,000 additional null data sets of independent normal rows, transform by the Cholesky factor of $\Omega$, and run a separate default-start `factanal()` fit. Apply each engine's estimated thresholds to these same holdout samples. This checks false alarms without reusing calibration samples.
+
+We report the raw quantiles even when the package suppresses its recommended cutoff because estimated power is below .50. A false alarm means rejecting on a correctly specified sample. Simulation power is conditional on successful population generation and sample estimation.
+
+
+```{r cutoffs-design, warning=FALSE}
+if (params$rerun || !file.exists("cutoffs.rds")) {
+  # Six calibration conditions and independent null samples
+  conditions <- expand.grid(n = c(200, 500, 1000), loading = c(.4, .7))
+  one_condition <- function(i) {
+    set.seed(31000 + i)
+    n <- conditions$n[i]
+    loading <- conditions$loading[i]
+    m <- fa_model(matrix(loading, 8, 1))
+    sim <- dynamic_cutoffs(m, n, .05, eps = c(0, .2, .5), reps = 1000)
+    fast <- dynamic_cutoffs(m, n, .05, engine = "approx", reps = 100000)
+    out <- rbind(sim, fast)
+    # Independent raw-data check with a single default factanal start.
+    null <- replicate(1000, tryCatch({
+      data <- matrix(rnorm(n * 8), n) %*% chol(m$Rpop)
+      R <- cor(data)
+      fit <- factanal(covmat = R, factors = 1, rotation = "none")
+      chi <- n * unname(fit$criteria["objective"])
+      base <- -n * as.numeric(determinant(R)$modulus)
+      excess <- max(0, chi - m$df)
+      den <- max(excess, base - 28)
+      c(sqrt(excess / (n * m$df)), if (den > 0) 1 - excess / den else 1)
+    }, error = function(e) c(NA_real_, NA_real_)))
+    out$loading <- loading
+    out$check_n <- sum(complete.cases(t(null)))
+    out$false_alarm <- mapply(function(index, cut) {
+      if (index == "RMSEA") mean(null[1, ] > cut, na.rm = TRUE) else
+        mean(null[2, ] < cut, na.rm = TRUE)
+    }, out$index, out$quantile)
+    out
+  }
+  results <- do.call(rbind, lapply(seq_len(nrow(conditions)), one_condition))
+} else {
+  results <- readRDS("cutoffs.rds")
+}
+```
+
+
+## How often did correct models fail?
+
+```{r cutoff-calibration}
+u <- results
+sim <- subset(u,engine=="simulate")
+fast <- subset(u,engine=="approx")
+check <- merge(subset(sim,eps==0), fast, by=c("loading","n","index"),
+               suffixes=c("_sim","_fast"))
+stopifnot(all(u$check_n > 0), all(u$alt_ok+u$alt_failed==ifelse(
+  u$engine=="simulate",1000,100000)))
+tab(check[c("loading","n","index","quantile_sim","quantile_fast",
+            "false_alarm_sim","false_alarm_fast")],4)
+```
+
+The holdout false-alarm rates ranged from .035 to .057 for full simulation and .044 to .058 for the approximation. All 6,000 calibration fits and 6,000 holdout fits succeeded. For a true rate of .05, the conditional Monte Carlo standard error from 1,000 holdouts is about .0069. The calibration quantiles add uncertainty. A single batch per condition cannot separate that variability from systematic bias.
+
+The largest absolute CFI cutoff difference occurred with weak loadings at $N=200$, about .013. At that sample size the simulation CFI quantile rose from .873 to .981 when loadings increased from .40 to .70. The corresponding RMSEA quantiles changed by less than .001.
+
+## Power to detect population RMSEA .05
+
+```{r cutoff-power, fig.height=5.4, fig.alt="Power rises from below .5 at 200 observations to nearly one at 1000 for RMSEA and CFI."}
+u$method <- ifelse(is.na(u$eps),"Approximation",paste("Epsilon",u$eps))
+u$panel <- paste("Loadings", u$loading)
+ggplot(u, aes(n,power, colour=method, shape=method)) +
+  geom_hline(yintercept=.5, linetype=3, colour="grey40") +
+  geom_line(aes(group=method), linewidth=.5) +
+  geom_point(size=2.6) +
+  facet_grid(index ~ panel) +
+  scale_colour_manual(NULL,values=c("#2F354E","#008675","#C15117","#75559A")) +
+  scale_shape_manual(NULL, values=c(4,1,2,3)) +
+  scale_x_continuous(breaks=c(200,500,1000)) +
+  scale_y_continuous(limits=c(0,1)) +
+  labs(title="Sample size dominated power in this design",x="Sample size",
+       y="Proportion crossing the cutoff",caption="Dotted line marks the package reporting threshold.")
+```
+
+```{r cutoff-detail}
+power <- reshape(sim[c("loading","n","index","eps","power")],
+                 idvar=c("loading","n","index"), timevar="eps", direction="wide")
+power <- merge(power,fast[c("loading","n","index","power")],
+               by=c("loading","n","index"))
+names(power)[ncol(power)] <- "approximation"
+tab(power)
+```
+
+Ten of 18,000 alternative attempts failed, all with loadings of .40. The engine reports the total lost per condition without distinguishing the failure stage. No cell lost more than two attempts. The two indices reuse each fitted sample, so summing failure counts over indices would double count.
+
+```{r cutoff-loss}
+tab(subset(sim,index=="RMSEA" & alt_failed>0,
+           select=c(loading,n,eps,alt_ok,alt_failed)),0)
+```
+
+A binomial power estimate from 1,000 successful replications has conditional standard error at most .016. The approximation uses 100,000 replications for a corresponding maximum of .0016. Both calculations condition on estimated thresholds. At $N=200$ and .40 loadings, CFI power was .326 to .355 in full simulation versus .380 in the approximation. Small observed differences among concentrations are difficult to separate from Monte Carlo variation here.
+
+**Practical recommendation.** Use the approximation for initial planning and confirm consequential cutoffs with simulation for the specific model, estimator and sample size. This experiment does not establish general accuracy for CFA, nonnormal or categorical data, robust indices or other severities. It does not compare against a published dynamic cutoff procedure.
+
+
+# Reproducing the results
+
+The source uses R Markdown with ggplot2 and the development version of Noisemaker containing projected TKL, fit-space and cutoff functions. Install that version and the packages listed below before rendering. The HTML contains the figures and equations. The small companion RDS files contain the simulation results used for this edition. If they are absent, the source computes the results. To force a fresh run, set the render parameter `rerun = TRUE`. The code uses fixed seeds. Optimizer and numerical library differences can affect individual refits. Interpret the prose and reported numerical summaries as describing the archived run.
+
+```{r versions}
+pkgs <- c("noisemaker","lavaan","ggplot2","knitr","rmarkdown")
+tab(data.frame(Software=c("R",pkgs), Version=c(as.character(getRversion()),
+    vapply(pkgs,function(p) as.character(packageVersion(p)),character(1)))))
+```
+
+## Methodological context
+
+The starting minor-factor construction follows Tucker, Koopman and Linn (1969), *Evaluation of factor analytic research procedures by means of simulated correlation matrices*, Psychometrika 34, 421–459. The target-discrepancy and stationarity problem follows Cudeck and Browne (1992), *Constructing a covariance matrix that yields a specified minimizer and a specified minimum discrepancy function value*, Psychometrika 57, 357–369. The derivations and simulations here describe the Noisemaker implementation and make no priority claim.

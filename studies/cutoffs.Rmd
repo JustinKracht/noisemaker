@@ -1,0 +1,187 @@
+---
+title: "How accurate are dynamic fit cutoffs?"
+subtitle: "Noisemaker  |  Simulation study 3"
+output:
+  html_document:
+    self_contained: true
+    math_method: mathml
+    toc: true
+    toc_depth: 2
+    code_folding: hide
+    code_download: true
+    theme: readable
+params:
+  rerun: false
+---
+
+<style>
+.main-container {max-width: 970px !important}
+h1,h2,h3 {color:#124752;line-height:1.22}
+h1 {font-size: 32px} h2 {font-size: 25px;margin-top:1.6em}
+body {font-size:16px;line-height:1.6}
+table {font-variant-numeric:tabular-nums;font-size:14px}
+blockquote {border-left:4px solid #007773;background:#eef7f6;font-size:1em}
+math[display="block"] {overflow-x:auto;padding:.5em 0}
+pre {max-height:32em}
+</style>
+
+```{r setup, include=FALSE}
+library(noisemaker)
+library(ggplot2)
+knitr::opts_chunk$set(fig.width=8.2, fig.height=4.3, dpi=135,
+                      out.width="100%", message=FALSE, error=FALSE)
+theme_set(theme_minimal(base_size=12) +
+  theme(panel.grid.minor=element_blank(), legend.position="top",
+        strip.text=element_text(face="bold", colour="#154752"),
+        plot.title=element_text(face="bold", size=14)))
+tab <- function(x, digits=3) knitr::kable(x, digits=digits, row.names=FALSE)
+```
+
+# 3. Dynamic cutoffs in normal samples
+
+> For eight indicators at population RMSEA .05, both indices had less than .50 power at $N=200$ in every simulated condition. At $N=500$, power ranged from .828 to .891. This comparison concerns one-factor EFA under normal sampling.
+
+## What the two engines estimate
+
+The simulation engine estimates upper RMSEA and lower CFI quantiles under a correct model. It then measures how often samples from fresh projected TKL alternatives cross those thresholds. The null model is shared across concentrations, so the thresholds are common within a design. Power can differ by concentration. Each rule acts alone. These are marginal error rates, not a joint decision rule.
+
+Let $T$ be the normal ML model statistic, $T_b$ its independence counterpart, $d$ the model degrees of freedom and $d_b=p(p-1)/2$. We use $T=NF_{ML}$ with the covariance divided by $N$. Define $U=\max(T-d,0)$ and $D=\max(U,T_b-d_b)$. The sample indices are
+
+$$
+\widehat r=\sqrt{U/(Nd)},\qquad
+\widehat c=1-U/D
+$$
+
+with $\widehat c=1$ if $D=0$. These finite-sample conventions differ from the population indices used to derive the attainable region.
+
+## Where the approximation comes from
+
+The usual local-alternative rationale suggests approximating $T$ by a noncentral chi-square with $d$ degrees of freedom and noncentrality $N d r^2$. For a projected population with model correlation matrix $\Omega$, the trace restriction implies $F_b-F=-\log|\Omega|=B_0$. If we additionally approximate the baseline increment as independent of $T$, matching the difference in degrees of freedom and noncentrality suggests
+
+$$
+T\sim\chi^2_d(Ndr^2),\qquad
+J\sim\chi^2_{d_b-d}(NB_0),\qquad T_b=T+J .
+$$
+
+Use $r=0$ for calibration. This construction forces the chosen marginal noncentralities and requires $d_b>d$. The population identity does **not** imply independence or chi-square sampling laws. In particular, independence can be a singular submodel for factor analysis. Fixed alternatives, parameter boundaries and changes of optimum can invalidate the approximation. Its distribution is identical for all concentrations.
+
+## Simulation design
+
+We crossed sample sizes 200, 500 and 1,000 with eight one-factor loadings all equal to .40 or .70. We fitted a one-factor EFA ($d=20$, $d_b=28$). At each of the six conditions:
+
+* Simulate 1,000 null samples and estimate the 95th percentile of RMSEA and 5th percentile of CFI.
+* Attempt 1,000 alternative samples per $\epsilon$ of 0, .2 and .5. Each attempt starts with a fresh population at RMSEA .05 checked by refitting. The engine draws a Wishart matrix with $N-1$ degrees of freedom, divides by $N$ and refits. For EFA, standardizing to correlations leaves the unrestricted scale fit unchanged.
+* Compare with 100,000 simulated pairs of chi-square statistics under each of the null and alternative laws.
+* Generate 1,000 additional null data sets of independent normal rows, transform by the Cholesky factor of $\Omega$, and run a separate default-start `factanal()` fit. Apply each engine's estimated thresholds to these same holdout samples. This checks false alarms without reusing calibration samples.
+
+We report the raw quantiles even when the package suppresses its recommended cutoff because estimated power is below .50. A false alarm means rejecting on a correctly specified sample. Simulation power is conditional on successful population generation and sample estimation.
+
+
+```{r cutoffs-design, warning=FALSE}
+if (params$rerun || !file.exists("cutoffs.rds")) {
+  # Six calibration conditions and independent null samples
+  conditions <- expand.grid(n = c(200, 500, 1000), loading = c(.4, .7))
+  one_condition <- function(i) {
+    set.seed(31000 + i)
+    n <- conditions$n[i]
+    loading <- conditions$loading[i]
+    m <- fa_model(matrix(loading, 8, 1))
+    sim <- dynamic_cutoffs(m, n, .05, eps = c(0, .2, .5), reps = 1000)
+    fast <- dynamic_cutoffs(m, n, .05, engine = "approx", reps = 100000)
+    out <- rbind(sim, fast)
+    # Independent raw-data check with a single default factanal start.
+    null <- replicate(1000, tryCatch({
+      data <- matrix(rnorm(n * 8), n) %*% chol(m$Rpop)
+      R <- cor(data)
+      fit <- factanal(covmat = R, factors = 1, rotation = "none")
+      chi <- n * unname(fit$criteria["objective"])
+      base <- -n * as.numeric(determinant(R)$modulus)
+      excess <- max(0, chi - m$df)
+      den <- max(excess, base - 28)
+      c(sqrt(excess / (n * m$df)), if (den > 0) 1 - excess / den else 1)
+    }, error = function(e) c(NA_real_, NA_real_)))
+    out$loading <- loading
+    out$check_n <- sum(complete.cases(t(null)))
+    out$false_alarm <- mapply(function(index, cut) {
+      if (index == "RMSEA") mean(null[1, ] > cut, na.rm = TRUE) else
+        mean(null[2, ] < cut, na.rm = TRUE)
+    }, out$index, out$quantile)
+    out
+  }
+  results <- do.call(rbind, lapply(seq_len(nrow(conditions)), one_condition))
+} else {
+  results <- readRDS("cutoffs.rds")
+}
+```
+
+
+## How often did correct models fail?
+
+```{r cutoff-calibration}
+u <- results
+sim <- subset(u,engine=="simulate")
+fast <- subset(u,engine=="approx")
+check <- merge(subset(sim,eps==0), fast, by=c("loading","n","index"),
+               suffixes=c("_sim","_fast"))
+stopifnot(all(u$check_n > 0), all(u$alt_ok+u$alt_failed==ifelse(
+  u$engine=="simulate",1000,100000)))
+tab(check[c("loading","n","index","quantile_sim","quantile_fast",
+            "false_alarm_sim","false_alarm_fast")],4)
+```
+
+The holdout false-alarm rates ranged from .035 to .057 for full simulation and .044 to .058 for the approximation. All 6,000 calibration fits and 6,000 holdout fits succeeded. For a true rate of .05, the conditional Monte Carlo standard error from 1,000 holdouts is about .0069. The calibration quantiles add uncertainty. A single batch per condition cannot separate that variability from systematic bias.
+
+The largest absolute CFI cutoff difference occurred with weak loadings at $N=200$, about .013. At that sample size the simulation CFI quantile rose from .873 to .981 when loadings increased from .40 to .70. The corresponding RMSEA quantiles changed by less than .001.
+
+## Power to detect population RMSEA .05
+
+```{r cutoff-power, fig.height=5.4, fig.alt="Power rises from below .5 at 200 observations to nearly one at 1000 for RMSEA and CFI."}
+u$method <- ifelse(is.na(u$eps),"Approximation",paste("Epsilon",u$eps))
+u$panel <- paste("Loadings", u$loading)
+ggplot(u, aes(n,power, colour=method, shape=method)) +
+  geom_hline(yintercept=.5, linetype=3, colour="grey40") +
+  geom_line(aes(group=method), linewidth=.5) +
+  geom_point(size=2.6) +
+  facet_grid(index ~ panel) +
+  scale_colour_manual(NULL,values=c("#2F354E","#008675","#C15117","#75559A")) +
+  scale_shape_manual(NULL, values=c(4,1,2,3)) +
+  scale_x_continuous(breaks=c(200,500,1000)) +
+  scale_y_continuous(limits=c(0,1)) +
+  labs(title="Sample size dominated power in this design",x="Sample size",
+       y="Proportion crossing the cutoff",caption="Dotted line marks the package reporting threshold.")
+```
+
+```{r cutoff-detail}
+power <- reshape(sim[c("loading","n","index","eps","power")],
+                 idvar=c("loading","n","index"), timevar="eps", direction="wide")
+power <- merge(power,fast[c("loading","n","index","power")],
+               by=c("loading","n","index"))
+names(power)[ncol(power)] <- "approximation"
+tab(power)
+```
+
+Ten of 18,000 alternative attempts failed, all with loadings of .40. The engine reports the total lost per condition without distinguishing the failure stage. No cell lost more than two attempts. The two indices reuse each fitted sample, so summing failure counts over indices would double count.
+
+```{r cutoff-loss}
+tab(subset(sim,index=="RMSEA" & alt_failed>0,
+           select=c(loading,n,eps,alt_ok,alt_failed)),0)
+```
+
+A binomial power estimate from 1,000 successful replications has conditional standard error at most .016. The approximation uses 100,000 replications for a corresponding maximum of .0016. Both calculations condition on estimated thresholds. At $N=200$ and .40 loadings, CFI power was .326 to .355 in full simulation versus .380 in the approximation. Small observed differences among concentrations are difficult to separate from Monte Carlo variation here.
+
+**Practical recommendation.** Use the approximation for initial planning and confirm consequential cutoffs with simulation for the specific model, estimator and sample size. This experiment does not establish general accuracy for CFA, nonnormal or categorical data, robust indices or other severities. It does not compare against a published dynamic cutoff procedure.
+
+
+# Reproducing the results
+
+The source uses R Markdown with ggplot2 and the development version of Noisemaker containing projected TKL, fit-space and cutoff functions. Install that version and the packages listed below before rendering. The HTML contains the figures and equations. The small companion RDS files contain the simulation results used for this edition. If they are absent, the source computes the results. To force a fresh run, set the render parameter `rerun = TRUE`. The code uses fixed seeds. Optimizer and numerical library differences can affect individual refits. Interpret the prose and reported numerical summaries as describing the archived run.
+
+```{r versions}
+pkgs <- c("noisemaker","lavaan","ggplot2","knitr","rmarkdown")
+tab(data.frame(Software=c("R",pkgs), Version=c(as.character(getRversion()),
+    vapply(pkgs,function(p) as.character(packageVersion(p)),character(1)))))
+```
+
+## Methodological context
+
+The starting minor-factor construction follows Tucker, Koopman and Linn (1969), *Evaluation of factor analytic research procedures by means of simulated correlation matrices*, Psychometrika 34, 421–459. The target-discrepancy and stationarity problem follows Cudeck and Browne (1992), *Constructing a covariance matrix that yields a specified minimizer and a specified minimum discrepancy function value*, Psychometrika 57, 357–369. The derivations and simulations here describe the Noisemaker implementation and make no priority claim.

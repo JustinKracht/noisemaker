@@ -1,0 +1,246 @@
+---
+title: "Which RMSEA and CFI pairs are attainable?"
+subtitle: "Noisemaker  |  Simulation study 2"
+output:
+  html_document:
+    self_contained: true
+    math_method: mathml
+    toc: true
+    toc_depth: 2
+    code_folding: hide
+    code_download: true
+    theme: readable
+params:
+  rerun: false
+---
+
+<style>
+.main-container {max-width: 970px !important}
+h1,h2,h3 {color:#124752;line-height:1.22}
+h1 {font-size: 32px} h2 {font-size: 25px;margin-top:1.6em}
+body {font-size:16px;line-height:1.6}
+table {font-variant-numeric:tabular-nums;font-size:14px}
+blockquote {border-left:4px solid #007773;background:#eef7f6;font-size:1em}
+math[display="block"] {overflow-x:auto;padding:.5em 0}
+pre {max-height:32em}
+</style>
+
+```{r setup, include=FALSE}
+library(noisemaker)
+library(ggplot2)
+knitr::opts_chunk$set(fig.width=8.2, fig.height=4.3, dpi=135,
+                      out.width="100%", message=FALSE, error=FALSE)
+theme_set(theme_minimal(base_size=12) +
+  theme(panel.grid.minor=element_blank(), legend.position="top",
+        strip.text=element_text(face="bold", colour="#154752"),
+        plot.title=element_text(face="bold", size=14)))
+tab <- function(x, digits=3) knitr::kable(x, digits=digits, row.names=FALSE)
+```
+
+# 2. The attainable region for fixed population fit
+
+> At RMSEA .05, an eight-item model forces CFI above .961. A 50-item model in this study cannot exceed .767. An identical target of .95 is too low for the first model and too high for the second.
+
+## Deriving the projected curve
+
+Fix a positive definite model correlation matrix $\Omega$ with $d>0$ degrees of freedom. Let $S$ vary over positive definite correlation matrices of the same size $p$. Set $P=\Omega^{-1}$, $E=S-\Omega$, $L=\operatorname{tr}(PE)$ and $B_0=-\log|\Omega|$. Under normal population ML,
+
+$$
+F=\operatorname{tr}(PS)-p+\log|\Omega|-\log|S|
+=L-B_0+B,\qquad B=-\log|S|.
+$$
+
+Here $B$ is the discrepancy of the independence model, which fits the unit variances. At RMSEA $r$, let $f=d r^2$. With $B>0$ we obtain
+
+$$
+B=f+B_0-L,\qquad \mathrm{CFI}=1-\frac{f}{f+B_0-L}.
+$$
+
+The projected method enforces $L=0$. Put $\kappa=B_0/d$ and solve first for CFI and then for $r$ at CFI $c$:
+
+$$
+c=\frac{\kappa}{\kappa+r^2},\qquad
+r=\sqrt{\kappa(1-c)/c}.
+$$
+
+Consequently, for $0<c<1$, RMSEA at most $r$ and CFI at least $c$ are equally restrictive along this curve when $\kappa=r^2c/(1-c)$. Smaller $\kappa$ makes CFI stricter. Other error directions may have nonzero $L$.
+
+## Deriving both boundaries
+
+**Reduce the problem to a linear objective.** For fixed $f>0$, CFI decreases with $L$ because its derivative is $-f/B^2$. The upper CFI endpoint minimizes $\operatorname{tr}(PS)$ and the lower endpoint maximizes it. We can replace the equality $F=f$ with the convex set
+
+$$
+\mathcal K_f=\{S\succ 0:\ \operatorname{diag}(S)=\mathbf 1,\quad F(S,\Omega)\le f\}.
+$$
+
+To see why this works, the second directional derivative of $-\log|S|$ along nonzero symmetric $A$ is $\operatorname{tr}(S^{-1}A S^{-1}A)>0$. Thus $F$ is strictly convex. The diagonal bounds the entries and the log determinant excludes singular limits at finite $f$. The set is compact, and $\Omega$ is strictly feasible relative to the diagonal constraint. For $\Omega\ne I$, $P$ has an off-diagonal entry, so a small zero-diagonal perturbation can improve either linear objective at an interior point. Both optima must lie on $F=f$ and strict convexity makes each unique.
+
+**Solve the multiplier equations.** Minimize $s\operatorname{tr}(PS)$ with $s=+1$ for the upper CFI endpoint and $s=-1$ for the lower. Introduce multiplier $\mu\ge0$ for discrepancy and vector $b$ for the diagonal. Differentiating the Lagrangian gives
+
+$$
+sP+\mu(P-S^{-1})+\operatorname{Diag}(b)=0.
+$$
+
+The off-diagonal condition excludes $\mu=0$. Rearrange to obtain
+
+$$
+S^{-1}=aP+\operatorname{Diag}(z),\qquad
+a=1+s/\mu,\quad z=b/\mu.
+$$
+
+The upper CFI branch uses $a>1$. The lower branch uses $a<1$, which can include negative values. At $a=1$ the solution is the original model. At $a=0$ the solution is independence.
+
+**Enforce unit variances.** At fixed $a$, write $M=aP+\operatorname{Diag}(z)$ and minimize $\mathbf 1^\top z-\log|M|$ over $M\succ0$. With $S=M^{-1}$, the gradient and Hessian are
+
+$$
+g_i=1-S_{ii},\qquad H_{ij}=S_{ij}^2.
+$$
+
+The Schur product theorem gives a positive definite Hessian. The implementation applies a damped Newton update in the diagonal, using the previous solution to initialize nearby problems. A zero gradient is precisely the correlation-matrix condition.
+
+**Find the requested discrepancy.** Let $S(a)$ solve the diagonal problem. It minimizes $a\operatorname{tr}(PS)-\log|S|$ at unit diagonal. Comparing optimality at any two values of $a$ shows that $T(a)=\operatorname{tr}(PS(a))$ decreases as $a$ increases. Differentiating along the path and using $\operatorname{diag}(S')=0$ gives
+
+$$
+\frac{dF}{da}=\operatorname{tr}\{(P-S^{-1})S'(a)\}=(1-a)T'(a).
+$$
+
+Moving away from one increases discrepancy on either branch. The solver expands a bracket and finds the root of $F-f=0$ separately on each side. Substitution into $1-f/B$ gives the two limits. No grid over factor loadings or random search is needed.
+
+For $p\ge3$, the boundary is connected. One way to see this is to follow each unit direction in the zero-diagonal space out from $\Omega$. Strict convexity and divergence at singularity give exactly one intersection with $F=f$, continuous in direction. The sphere of directions remains connected even after removing the single direction to independence. Hence intermediate CFI scores also occur. At $S=I$, CFI is undefined and its limiting lower endpoint is $-\infty$. When $f=0$ and $\Omega\ne I$, only CFI one occurs. An independence generating model is excluded. Numerical conditioning can limit the solver near singularity.
+
+## Checking containment and sharpness
+
+The first check uses three generating models with EFA degrees of freedom.
+
+* **Equal.** Eight indicators load .60 on one factor.
+* **Correlated.** Three factors correlate .30. Each has loadings .40, .50, .60, .70 and .80.
+* **Weak.** Ten independent factors each have five loadings of .40.
+
+For each model we sampled 300 symmetric zero-diagonal directions from normal entries. We followed each direction to five target discrepancies using a separate determinant-based root calculation. This gave 4,500 matrices across 900 independent directions. The containment tolerance was $10^{-7}$ in CFI. A random search can expose a violated bound but cannot establish sharpness.
+
+The second check computes the extrema independently for the equal-loading model. Permuting indicators leaves its objective and constraints unchanged. Uniqueness forces each endpoint to be equicorrelated. For off-diagonal correlation $z$, the eigenvalues are $1-z$ with multiplicity $p-1$ and $1+(p-1)z$ once. For generating correlation $\rho=.36$, write
+
+$$
+D(z)=(p-1)\log(1-z)+\log(1+(p-1)z).
+$$
+
+The two roots, one on either side of $\rho$, satisfy
+
+$$
+f=(p-1)\frac{1-z}{1-\rho}
++\frac{1+(p-1)z}{1+(p-1)\rho}-p+D(\rho)-D(z).
+$$
+
+Direct substitution gives $1+f/D(z)$ without the matrix boundary solver.
+
+
+```{r boundaries-design, warning=FALSE}
+if (params$rerun || !file.exists("boundaries.rds")) {
+  # Correlated factors with unequal loadings, weak blocks and one symmetric model
+  L <- kronecker(diag(3), matrix(seq(.4, .8, .1), 5))
+  models <- list(Equal = fa_model(matrix(.6, 8)),
+                 Correlated = fa_model(L, .7 * diag(3) + .3),
+                 Weak = fa_model(kronecker(diag(10), matrix(.4, 5))))
+  targets <- c(.025, .05, .065, .08, .10)
+  set.seed(15320)
+  run_model <- function(name) {
+    m <- models[[name]]
+    O <- m$Rpop
+    p <- nrow(O)
+    P <- solve(O)
+    ld <- function(A) as.numeric(determinant(A, logarithm = TRUE)$modulus)
+    bounds <- fit_space(m, targets)$curve
+    # Compare independent directions with the limits at the same discrepancy.
+    one <- function(j) {
+      A <- matrix(rnorm(p^2), p)
+      E <- (A + t(A)) / 2
+      diag(E) <- 0
+      W <- solve(chol(O))
+      edge <- -1 / min(eigen(t(W) %*% E %*% W, symmetric = TRUE,
+                             only.values = TRUE)$values)
+      loss <- function(t) t * sum(P * E) - ld(O + t * E) + ld(O)
+      vapply(targets, function(r) {
+        f <- m$df * r^2
+        t <- uniroot(function(t) loss(t) - f, c(0, edge * (1 - 1e-12)),
+                     tol = 1e-13)$root
+        S <- O + t * E
+        stopifnot(max(abs(diag(S) - 1)) < 1e-10, abs(loss(t) - f) < 1e-6)
+        1 + f / ld(S)
+      }, numeric(1))
+    }
+    samples <- replicate(300, one(1))
+    data.frame(model = name, bounds, min_seen = apply(samples, 1, min),
+               max_seen = apply(samples, 1, max),
+               outside = rowSums(samples < bounds$cfi_min - 1e-7 |
+                                 samples > bounds$cfi_max + 1e-7))
+  }
+  coverage <- do.call(rbind, lapply(names(models), run_model))
+  # For equal loadings the optimizer must respect every permutation.
+  symmetric <- function(r) {
+    p <- 8
+    f <- 20 * r^2
+    ld <- function(z) (p - 1) * log1p(-z) + log1p((p - 1) * z)
+    loss <- function(z) (p - 1) * (1 - z) / .64 +
+      (1 + (p - 1) * z) / (1 + (p - 1) * .36) - p + ld(.36) - ld(z)
+    vapply(list(c(-1/7 + 1e-8, .36), c(.36, .999)), function(interval) {
+      z <- uniroot(function(z) loss(z) - f, interval, tol = 1e-13)$root
+      1 + f / ld(z)
+    }, numeric(1))
+  }
+  analytic <- t(vapply(targets, symmetric, numeric(2)))
+  results <- list(coverage = coverage, analytic = analytic)
+} else {
+  results <- readRDS("boundaries.rds")
+}
+```
+
+
+## Results
+
+```{r boundary-check}
+b <- results$coverage
+gap <- max(abs(results$analytic - as.matrix(b[b$model=="Equal", c("cfi_min","cfi_max")])))
+stopifnot(sum(b$outside)==0, gap < 1e-8)
+tab(b[b$rmsea==.05, ])
+```
+
+All 4,500 scores fell inside the computed limits. Across ten endpoint comparisons the largest absolute difference from the scalar solution was `r format(gap, digits=3, scientific=TRUE)`. For the weak model at .05, the extreme negative lower CFI occurs because the independence discrepancy can be very small relative to $f$. These are unclipped population scores.
+
+```{r boundary-figure, fig.alt="The full feasible CFI range is wider than the observed random range, especially in the weak model."}
+ggplot(b, aes(rmsea, projected_cfi)) +
+  geom_ribbon(aes(ymin=cfi_min,ymax=cfi_max,fill="All matrices")) +
+  geom_linerange(aes(ymin=min_seen,ymax=max_seen,colour="Sampled range"),
+                 linewidth=1.5) +
+  geom_line(aes(colour="Projected TKL"), linewidth=.85) +
+  geom_point(size=1.3, colour="#004955") +
+  facet_wrap(~model, nrow=1) +
+  theme(panel.spacing.x = grid::unit(1.4, "lines")) +
+  scale_fill_manual(NULL, values=c("All matrices"="#B5E0DA")) +
+  scale_colour_manual(NULL, values=c("Sampled range"="#C05019","Projected TKL"="#004955")) +
+  scale_x_continuous(breaks=c(.025,.05,.08,.10), labels=c(".025",".05",".08",".10")) +
+  coord_cartesian(ylim=c(0,1)) +
+  labs(title="At the same RMSEA, models allow different CFI ranges",
+       x="Population RMSEA", y="Population CFI",
+       caption="Shading interpolates five calculated pairs of endpoints. Negative CFI is clipped for display.")
+```
+
+```{r boundary-table}
+tab(b)
+```
+
+**Applied interpretation.** Use `check_fit_pair()` before optimizing a joint target. For the equal model, exact CFI .95 at RMSEA .05 is unattainable because every admissible matrix exceeds .95. Every one of those matrices passes a CFI minimum of .95. For the weak model, even the maximum falls short. The limits cover all positive definite correlations under fixed normal ML. A generator can cover much less. Refitting, sample corrections and robust statistics change the question.
+
+
+# Reproducing the results
+
+The source uses R Markdown with ggplot2 and the development version of Noisemaker containing projected TKL, fit-space and cutoff functions. Install that version and the packages listed below before rendering. The HTML contains the figures and equations. The small companion RDS files contain the simulation results used for this edition. If they are absent, the source computes the results. To force a fresh run, set the render parameter `rerun = TRUE`. The code uses fixed seeds. Optimizer and numerical library differences can affect individual refits. Interpret the prose and reported numerical summaries as describing the archived run.
+
+```{r versions}
+pkgs <- c("noisemaker","lavaan","ggplot2","knitr","rmarkdown")
+tab(data.frame(Software=c("R",pkgs), Version=c(as.character(getRversion()),
+    vapply(pkgs,function(p) as.character(packageVersion(p)),character(1)))))
+```
+
+## Methodological context
+
+The starting minor-factor construction follows Tucker, Koopman and Linn (1969), *Evaluation of factor analytic research procedures by means of simulated correlation matrices*, Psychometrika 34, 421–459. The target-discrepancy and stationarity problem follows Cudeck and Browne (1992), *Constructing a covariance matrix that yields a specified minimizer and a specified minimum discrepancy function value*, Psychometrika 57, 357–369. The derivations and simulations here describe the Noisemaker implementation and make no priority claim.

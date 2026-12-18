@@ -1,0 +1,212 @@
+---
+title: "When does projected TKL survive refitting?"
+subtitle: "Noisemaker  |  Simulation study 1"
+output:
+  html_document:
+    self_contained: true
+    math_method: mathml
+    toc: true
+    toc_depth: 2
+    code_folding: hide
+    code_download: true
+    theme: readable
+params:
+  rerun: false
+---
+
+<style>
+.main-container {max-width: 970px !important}
+h1,h2,h3 {color:#124752;line-height:1.22}
+h1 {font-size: 32px} h2 {font-size: 25px;margin-top:1.6em}
+body {font-size:16px;line-height:1.6}
+table {font-variant-numeric:tabular-nums;font-size:14px}
+blockquote {border-left:4px solid #007773;background:#eef7f6;font-size:1em}
+math[display="block"] {overflow-x:auto;padding:.5em 0}
+pre {max-height:32em}
+</style>
+
+```{r setup, include=FALSE}
+library(noisemaker)
+library(ggplot2)
+knitr::opts_chunk$set(fig.width=8.2, fig.height=4.3, dpi=135,
+                      out.width="100%", message=FALSE, error=FALSE)
+theme_set(theme_minimal(base_size=12) +
+  theme(panel.grid.minor=element_blank(), legend.position="top",
+        strip.text=element_text(face="bold", colour="#154752"),
+        plot.title=element_text(face="bold", size=14)))
+tab <- function(x, digits=3) knitr::kable(x, digits=digits, row.names=FALSE)
+```
+
+# 1. Projected TKL under refitting
+
+> All 3,200 fixed population scores reached their target. At RMSEA .15 with the most concentrated error, 98 of 100 exploratory refits and 14 of 100 confirmatory refits missed it. The distinction matters when designing a study that will re-estimate the model.
+
+## From minor factors to a stationary model
+
+Let $\Omega=\Omega(\theta_0)$ be a positive definite model correlation matrix for $p$ indicators, $P=\Omega^{-1}$, and $S=\Omega+E$ the population after adding error. We use the normal maximum likelihood discrepancy
+
+$$
+F(S,\Omega)=\operatorname{tr}(PS)-p+\log|\Omega|-\log|S|.
+$$
+
+Let $d>0$ be model degrees of freedom. The fixed population RMSEA is $\sqrt{F/d}$. Our aim is to choose the shape of $E$ using minor common factors while keeping the generating parameters stationary for ML.
+
+**Start with TKL loadings.** Draw independent standard normals $Z_{ij}$ for $j=1,\ldots,50$. Given residual variances $u_i$, set
+
+$$
+B_{ij}=Z_{ij}(1-\epsilon)^{j-1},\qquad
+W_{ij}=\sqrt{u_i}\,B_{ij}/\|B_{i\cdot}\|_2 .
+$$
+
+The first column always has weight one. At $\epsilon=0$ the columns have equal weights. At $\epsilon=1$ only the first survives. Set $E_0=WW^\top$ with its diagonal replaced by zero. This gives an initial direction. Projection changes the implied minor-factor structure, so the final scale has no direct interpretation as a fraction of residual variance.
+
+**Find the scores that must vanish.** For a permissible change $A$ in the fitted covariance, differentiating the inverse and log determinant gives
+
+$$
+\left.\frac{d}{dt}F(S,\Omega+tA)\right|_{t=0}
+=\operatorname{tr}(PA)-\operatorname{tr}(PAP S)
+=-\operatorname{tr}(PAP E).
+$$
+
+Thus $E$ must be orthogonal to every model derivative under the Gaussian Fisher inner product $\langle A,E\rangle=\operatorname{tr}(PAP E)/2$. This condition is exact at $\Omega$, including after multiplying $E$ by any admissible scalar.
+
+For EFA, differentiate $\Lambda\Phi\Lambda^\top+\Psi$ with respect to all loadings, factor correlations and uniquenesses. Item rescaling gives tangent directions $D\Omega+\Omega D$ for diagonal $D$. Orthogonality implies $\operatorname{diag}(PE)=0$ and hence $\operatorname{tr}(PE)=0$. To see why the error diagonal also vanishes, put $G=PEP$. Free uniquenesses give $\operatorname{diag}(G)=0$ and free loadings give $G\Lambda=0$ for invertible $\Phi$. Therefore $E=\Omega G\Omega=\Psi G\Psi$ has zero diagonal.
+
+For CFA, let $\Delta$ be the Jacobian of the lower triangle of $\Omega$ with respect to free parameters. For equality constraints $h(\theta)=0$, let $N$ span the null space of $h'(\theta_0)$. The columns of $\Delta N$ give admissible derivatives after unpacking them into symmetric matrices. With no equalities, use $\Delta$. The implementation projects against both directions for inequality-constrained parameters and enforces the inequalities on refit. Boundary solutions need separate inference.
+
+**Compute the nearest error in the Fisher metric.** Factor $\Omega=V^\top V$ and write $H(A)=V^{-\top}AV^{-1}$. Cyclic permutation of a trace gives
+
+$$
+\operatorname{tr}(PAP E)=\operatorname{tr}\{H(A)H(E)\}.
+$$
+
+Stack the lower triangle of each whitened matrix, multiplying off-diagonal entries by $\sqrt{2}$ so dot products equal Frobenius inner products. Call this stacking operation $s$. Form $X$ from columns $s(H(A_j))$. Under CFA explicitly include $s(I)$ and $s(v_iv_i^\top)$, where $v_i$ is column $i$ of $V$. They impose zero trace in whitened coordinates and zero diagonal after transforming back. This matters when parameter restrictions prevent item rescaling.
+
+If $Q$ is an orthonormal basis for the columns of $X$ from a rank-revealing QR decomposition, the least-squares residual and the resulting error direction are
+
+$$
+z=(I-QQ^\top)s(H(E_0)),\qquad
+E=V^\top s^{-1}(z)V.
+$$
+
+A zero residual leaves no direction to scale. The projection removes only the component required by these linear restrictions.
+
+## Scaling to RMSEA
+
+Let $\lambda_i$ be the eigenvalues of $H(E)$. Congruence implies $S(t)=\Omega+tE$ is positive definite precisely when every $1+t\lambda_i>0$. A nonzero traceless $H(E)$ has both signs of eigenvalues. Along the positive ray,
+
+$$
+F(t)=\sum_i[t\lambda_i-\log(1+t\lambda_i)],\qquad
+F'(t)=t\sum_i\frac{\lambda_i^2}{1+t\lambda_i}>0.
+$$
+
+The discrepancy starts at zero and diverges as $t$ approaches $-1/\min_i\lambda_i$. A unique positive solution therefore exists for $F(t)=d r^2$ at target RMSEA $r>0$. The algorithm brackets the root just inside the positive-definite interval. At zero it returns $\Omega$.
+
+For a unit diagonal the independence discrepancy is $-\log|S|$. Since $\operatorname{tr}(PE)=0$, this equals $F-\log|\Omega|$. Writing $q=d r^2/(-\log|\Omega|)$ gives predicted CFI $1/(1+q)$. Stationarity alone places no lower bound on how much another fit can improve the discrepancy.
+
+## A paired population experiment
+
+Two correlated factors ($\phi=.30$) each have five primary loadings of .55. Indicator four also loads .20 on the second factor. EFA frees the loading pattern ($d=26$). CFA specifies the cross-loading and constrains the first primary loading on each factor to be equal ($d=34$). Both analyses use the same population.
+
+We reused 100 independent starting directions across all 32 conditions. Each direction was projected separately for each analysis and concentration. Within a condition we checked positive definiteness, unit diagonal, trace, RMSEA and CFI. We generated with fixed scoring first so that refit failures could not remove matrices from the evaluation. EFA used two starting values for uniquenesses and a .005 lower bound. CFA used a single lavaan ML fit. A miss means absolute RMSEA error above $10^{-6}$ after refitting. A failed fit counts separately.
+
+
+```{r projection-design, warning=FALSE}
+if (params$rerun || !file.exists("projection.rds")) {
+  # One shared population with two different analysis models.
+  L <- kronecker(diag(2), matrix(.55, 5))
+  L[4, 2] <- .2
+  O <- fa_model(L, .7 * diag(2) + .3)$Rpop
+  dimnames(O) <- list(letters[1:10], letters[1:10])
+  syntax <- "A =~ x*a + b + c + d + e
+             B =~ x*f + g + h + i + j + d"
+  models <- list(EFA = fa_model(L, .7 * diag(2) + .3),
+                 CFA = cfa_model(syntax, O))
+  design <- expand.grid(model = names(models), target = c(.03, .06, .10, .15),
+                        eps = c(0, .2, .5, 1), stringsAsFactors = FALSE)
+  run_cell <- function(i) {
+    cell <- design[i, ]
+    m <- models[[cell$model]]
+    set.seed(52117) # paired directions across conditions
+    batch <- add_model_error(m, method_projected_tkl(cell$eps),
+                             rmsea = cell$target, n = 100, on_error = "keep")
+    fixed <- fit_indices(batch)
+    ratio <- m$df * cell$target^2 / (-as.numeric(determinant(O)$modulus))
+    inspect_draw <- function(j) {
+      S <- batch[[j]]
+      stopifnot(fixed$converged[j], max(abs(diag(S) - 1)) < 1e-10,
+                min(eigen(S, symmetric = TRUE, only.values = TRUE)$values) > 0)
+      E <- S - O
+      eig <- eigen(E, symmetric = TRUE, only.values = TRUE)$values
+      refit <- tryCatch(evaluate_fit(m, S, "refit")$rmsea,
+                        error = function(e) NA_real_)
+      data.frame(draw = j, fixed = fixed$rmsea[j], refit,
+                 trace = sum(diag(solve(O, E))),
+                 cfi_gap = fixed$cfi[j] - 1 / (1 + ratio),
+                 concentration = max(eig)^2 / sum(eig^2))
+    }
+    out <- do.call(rbind, lapply(seq_len(100), inspect_draw))
+    data.frame(model = cell$model, target = cell$target, eps = cell$eps,
+               df = m$df, ratio, out)
+  }
+  results <- do.call(rbind, lapply(seq_len(nrow(design)), run_cell))
+} else {
+  results <- readRDS("projection.rds")
+}
+```
+
+
+## Shape and target recovery
+
+```{r projection-check}
+a <- results
+a$failed <- is.na(a$refit)
+a$miss <- !a$failed & abs(a$refit - a$target) > 1e-6
+a$hit <- !a$failed & !a$miss
+stopifnot(max(abs(a$fixed-a$target)) < 1e-8, max(abs(a$trace)) < 1e-8,
+          max(abs(a$cfi_gap)) < 1e-8)
+tab(data.frame(Check=c("Fixed RMSEA error", "Trace", "CFI prediction error"),
+    Maximum=format(c(max(abs(a$fixed-a$target)),max(abs(a$trace)),
+                     max(abs(a$cfi_gap))), scientific=TRUE, digits=3)))
+```
+
+Every matrix passed the diagonal and definiteness checks. To quantify how much shape survives projection we divided the square of the largest positive eigenvalue of $E$ by the sum of all squared eigenvalues. The fraction is invariant to scaling. The figure uses each direction once per analysis and concentration.
+
+```{r projection-shape, fig.alt="Larger epsilon increases the share of error in the leading eigenvalue in both analyses."}
+ggplot(subset(a,target==.06), aes(factor(eps), concentration, fill=model)) +
+  geom_boxplot(width=.55, outlier.size=.8) +
+  scale_fill_manual(values=c(CFA="#007574", EFA="#C15C2D")) +
+  facet_wrap(~model) + guides(fill="none") +
+  labs(x="Epsilon",y="Leading share of squared error",
+       title="Concentrating the initial error changes the projected error")
+```
+
+The mean leading share rose from .36 to .76 in EFA and from .32 to .74 in CFA. The table gives counts per 100 attempts, with the two smaller targets pooled only in the text. At .03 and .06 all 1,600 refits matched.
+
+```{r projection-table}
+counts <- aggregate(cbind(hit,miss,failed) ~ model + target + eps + ratio, a, sum)
+tab(subset(counts, target >= .10))
+```
+
+## Interpreting the .30 warning
+
+The package flags $q>.30$. Only the .15 target triggered it here. Of 800 flagged attempts, 283 refits missed and one failed. Among 2,400 unflagged attempts, nine missed, all in EFA at .10 with $\epsilon=1$. At .15 the EFA miss count ranged from 5 to 98 per 100 while $q$ stayed constant. The warning cannot serve as a guarantee or a universal threshold.
+
+For 100 independent draws in one condition, the worst-case binomial Monte Carlo standard error is five percentage points. A zero count still allows a true miss probability near 3% by the one-sided 95% bound $1-.05^{1/100}$. Paired directions make cell comparisons dependent. Differences across analysis types also reflect degrees of freedom and different optimizers. Agreement of numerical scores does not establish global optimality or recovery of individual parameters.
+
+**Practical recommendation.** Use `fit = "refit"` when the study concerns refitted RMSEA. Preserve failed attempts with `on_error = "keep"` and report their frequency by concentration and target.
+
+
+# Reproducing the results
+
+The source uses R Markdown with ggplot2 and the development version of Noisemaker containing projected TKL, fit-space and cutoff functions. Install that version and the packages listed below before rendering. The HTML contains the figures and equations. The small companion RDS files contain the simulation results used for this edition. If they are absent, the source computes the results. To force a fresh run, set the render parameter `rerun = TRUE`. The code uses fixed seeds. Optimizer and numerical library differences can affect individual refits. Interpret the prose and reported numerical summaries as describing the archived run.
+
+```{r versions}
+pkgs <- c("noisemaker","lavaan","ggplot2","knitr","rmarkdown")
+tab(data.frame(Software=c("R",pkgs), Version=c(as.character(getRversion()),
+    vapply(pkgs,function(p) as.character(packageVersion(p)),character(1)))))
+```
+
+## Methodological context
+
+The starting minor-factor construction follows Tucker, Koopman and Linn (1969), *Evaluation of factor analytic research procedures by means of simulated correlation matrices*, Psychometrika 34, 421–459. The target-discrepancy and stationarity problem follows Cudeck and Browne (1992), *Constructing a covariance matrix that yields a specified minimizer and a specified minimum discrepancy function value*, Psychometrika 57, 357–369. The derivations and simulations here describe the Noisemaker implementation and make no priority claim.
