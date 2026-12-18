@@ -12,6 +12,7 @@ Description: Tools to simulate population correlation matrices with various
     method, users can specify target RMSEA and CFI values and an optimization
     procedure will seek to find a population correlation matrix with RMSEA
     and/or CFI values that are as close as possible to the target values.
+    Simulates model-specific fit cutoffs and power for normal samples.
     Projected TKL uses minor factors to generate an error direction and
     targets RMSEA while keeping the generating model stationary. Supports
     constrained confirmatory factor models. Computes feasible population

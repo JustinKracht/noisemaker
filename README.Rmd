@@ -100,6 +100,12 @@ walk_model_error(mod, method_cb(), rmsea = .05, n = 12, chunk_size = 6,
                  callback = function(chunk) print(range(fit_indices(chunk)$.draw)))
 ```
 
+### Estimate sample fit cutoffs
+
+`dynamic_cutoffs()` estimates normal ML cutoffs and power for projected TKL
+alternatives. The experimental `engine = "approx"` uses a chi-square model
+that gives the same results across error concentrations.
+
 ### Migrate existing calls
 
 The original `noisemaker()` interface remains available. The new API requires a method and at least one target. Unlike a legacy best-effort TKL call, the batch API treats a missed active target as a failed draw.
