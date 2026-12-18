@@ -6,6 +6,9 @@
 * Added `method_projected_tkl()` with optional constrained continuous CFA
   via `cfa_model()` and a warning for large refit discrepancies.
 
+* Added `fit_space()` and `check_fit_pair()` to assess fixed population
+  RMSEA and CFI targets. The fit-space plots return ggplot2 objects.
+
 ## Migrating simulation studies
 
 * Existing calls to `noisemaker()` continue to use fixed-model scoring.

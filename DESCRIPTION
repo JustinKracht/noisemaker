@@ -15,11 +15,14 @@ Description: Tools to simulate population correlation matrices with various
     Simulates model-specific fit cutoffs and power for normal samples.
     Projected TKL uses minor factors to generate an error direction and
     targets RMSEA while keeping the generating model stationary. Supports
-    constrained confirmatory factor models.
+    constrained confirmatory factor models. Computes feasible population
+    RMSEA and CFI combinations under fixed normal ML scoring.
 License: GPL (>= 3) + file LICENSE
 Encoding: UTF-8
 LazyData: true
-Imports: 
+Imports:
+    ggplot2 (>= 3.4.0),
+    rlang,
     GA (>= 3.2.1),
     MASS (>= 7.3.54),
     sem (>= 3.1-11)
