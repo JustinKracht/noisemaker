@@ -20,10 +20,14 @@ navbar:
       href: articles/simulate-model-error.html
     methods:
       text: Methods guide
-      href: methods/index.html
+      href: methods.html
     studies:
       text: Studies
       href: studies.html
+
+redirects:
+  - ["methods/index.html", "methods.html"]
+  - ["verification/lean.html", "lean.html"]
 
 reference:
   - title: Define a factor model

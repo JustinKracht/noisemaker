@@ -16,7 +16,7 @@ generate one matrix or a batch.
 
 The [package website](https://justinkracht.github.io/noisemaker/) includes
 the function reference, vignette, simulation studies, and an interactive
-[methods guide](https://justinkracht.github.io/noisemaker/methods/).
+[methods guide](https://justinkracht.github.io/noisemaker/methods.html).
 
 ## Installation
 

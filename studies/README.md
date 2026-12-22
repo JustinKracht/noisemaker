@@ -1,6 +1,8 @@
 # Noisemaker simulation studies
 
-The [methods guide](../docs/noisemaker-methods.html) explains the methods and summarizes the results. The source and archived study data are included here.
+The [methods guide](https://justinkracht.github.io/noisemaker/methods.html)
+shows how to generate and score correlation matrices with model error.
+The source and archived study data are included here.
 
 | Source | Archived results | Question |
 |---|---|---|
