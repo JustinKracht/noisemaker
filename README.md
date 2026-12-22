@@ -1,7 +1,7 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# noisemaker
+# noisemaker <img src="man/figures/logo.png" align="right" width="120" alt="noisemaker hex sticker"/>
 
 <!-- badges: start -->
 

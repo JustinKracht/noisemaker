@@ -13,7 +13,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-# noisemaker
+# noisemaker <img src="man/figures/logo.png" align="right" width="120" alt="noisemaker hex sticker"/>
 
 <!-- badges: start -->
 [![Test coverage](https://github.com/JustinKracht/noisemaker/actions/workflows/test-coverage.yaml/badge.svg?branch=main)](https://github.com/JustinKracht/noisemaker/actions/workflows/test-coverage.yaml)
