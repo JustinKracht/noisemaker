@@ -2,6 +2,8 @@ Package: noisemaker
 Type: Package
 Title: Simulate population correlation matrices with model error
 Version: 0.0.0.9000
+URL: https://justinkracht.github.io/noisemaker/, https://github.com/JustinKracht/noisemaker
+BugReports: https://github.com/JustinKracht/noisemaker/issues
 Authors@R: person("Justin", "Kracht", email = "krach018@umn.edu", role = c("aut", "cre"))
 Description: Tools to simulate population correlation matrices with various
     types of model error for factor analysis models. Given a factor analysis

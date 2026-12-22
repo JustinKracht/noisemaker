@@ -8,3 +8,6 @@
 ^Meta$
 ^docs$
 ^studies$
+^_pkgdown\.yml$
+^pkgdown$
+^_site$

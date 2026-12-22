@@ -1,0 +1,55 @@
+url: https://justinkracht.github.io/noisemaker/
+destination: _site
+llm-docs: false
+
+template:
+  bootstrap: 5
+  theme: github-light
+  bslib:
+    bg: "#FFFFFF"
+    fg: "#241936"
+    primary: "#6F3E85"
+
+navbar:
+  structure:
+    left: [reference, articles, methods, studies, news]
+    right: [search, github]
+  components:
+    articles:
+      text: Vignette
+      href: articles/simulate-model-error.html
+    methods:
+      text: Methods guide
+      href: methods/index.html
+    studies:
+      text: Studies
+      href: studies.html
+
+reference:
+  - title: Define a factor model
+    contents:
+      - fa_model
+      - cfa_model
+  - title: Generate model error
+    contents:
+      - add_model_error
+      - method_tkl
+      - calibrate_wb
+      - walk_model_error
+  - title: Score and compare fit
+    contents:
+      - fit_indices
+      - evaluate_fit
+      - fit_space
+      - dynamic_cutoffs
+  - title: Legacy interface
+    contents:
+      - noisemaker
+      - tkl
+      - cb
+      - wb
+      - get_wb_mod
+      - rmsea
+      - cfi
+      - obj_func
+      - semify
