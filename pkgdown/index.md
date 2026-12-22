@@ -33,5 +33,5 @@ fit_indices(draws)
 |---|---|
 | [Function reference](reference/index.html) | Arguments, return values, and examples for model specification, generation, and scoring. |
 | [Vignette](articles/simulate-model-error.html) | A worked introduction to simulating population correlation matrices with model error. |
-| [Methods guide](methods/index.html) | Derivations, figures, and an interactive fit calculator. |
+| [Methods guide](methods.html) | Choosing a method and fit targets, with a projected CFI calculator. |
 | [Simulation studies](studies.html) | Rendered reports on refitting, feasible fit pairs, and dynamic cutoffs, with the source and archived results. |

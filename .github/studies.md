@@ -10,8 +10,8 @@ report to see how the results were generated.
 | [Attainable RMSEA and CFI pairs](studies/boundaries.html) | Which population CFI values are attainable at a given fixed RMSEA? |
 | [Dynamic fit cutoffs](studies/cutoffs.html) | How do simulated and approximate cutoffs behave on new samples? |
 
-See the [methods guide](methods/index.html) for derivations and the fit
-calculator, or the [verification notes](verification/lean.html) for the Lean
+See the [methods guide](methods.html) for an example and the fit
+calculator, or the [verification notes](lean.html) for the Lean
 proofs and their assumptions.
 
 The [study sources and archived results](https://github.com/JustinKracht/noisemaker/tree/main/studies)
