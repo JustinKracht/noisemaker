@@ -42,7 +42,7 @@ s$F <- -log1p(-(s$t / 2)^2)
 hit <- 2 * sqrt(1 - exp(-.5))
 save_figure(
   "root",
-  ggplot(s, aes(t, F)) +
+  ggplot(s, aes(t, .data$F)) +
     geom_hline(yintercept = .5, colour = orange, linetype = "dashed") +
     geom_vline(xintercept = 2, colour = steel, linetype = "dotted") +
     annotate(

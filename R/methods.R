@@ -41,7 +41,7 @@ method_tkl <- function(
   if (
     !is.numeric(weights) ||
       length(weights) != 2L ||
-      any(!is.finite(weights)) ||
+      !all(is.finite(weights)) ||
       any(weights <= 0) ||
       !is.finite(sum(weights))
   ) {

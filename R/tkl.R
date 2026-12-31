@@ -147,7 +147,7 @@ tkl <- function(
     } else {
       tkl_search(loss, initial, start, lower, upper, ctrl)
     }
-    if (any(!is.finite(par)) || any(par < lower | par > upper)) {
+    if (!all(is.finite(par)) || any(par < lower | par > upper)) {
       stop("Solver returned parameters outside bounds.")
     }
     out <- loss(par, TRUE)
@@ -224,7 +224,7 @@ tkl_options <- function(x) {
     if (
       !is.numeric(b) ||
         length(b) != 2 ||
-        any(!is.finite(b)) ||
+        !all(is.finite(b)) ||
         b[1] < 0 ||
         b[2] > 1 ||
         b[1] >= b[2]

@@ -1,0 +1,8 @@
+[lint]
+# Fit indices are written without a leading zero (.05).
+# Calls such as within(x, y <- z) need assignments in arguments.
+ignore = ["numeric_leading_zero", "implicit_assignment"]
+
+[lint.undesirable_operator]
+# The default list without `<<-`, which closures use here to keep state.
+operators = ["->>", ":::"]

@@ -43,7 +43,7 @@ validate <- function(i) {
       callback = consume,
       chunk_size = 250
     )
-    if (failures || any(!is.finite(scores))) {
+    if (failures || !all(is.finite(scores))) {
       status <- "draw_error"
       ci[] <- NA_real_
       break

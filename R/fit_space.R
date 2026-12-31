@@ -135,7 +135,7 @@ fit_space <- function(
   if (
     !is.numeric(rmsea) ||
       !length(rmsea) ||
-      any(!is.finite(rmsea)) ||
+      !all(is.finite(rmsea)) ||
       any(rmsea < 0 | rmsea > 1)
   ) {
     stop("Supply finite rmsea values in [0, 1].")
@@ -143,7 +143,7 @@ fit_space <- function(
   if (
     !is.numeric(cfi) ||
       !length(cfi) ||
-      any(!is.finite(cfi)) ||
+      !all(is.finite(cfi)) ||
       any(cfi <= 0 | cfi > 1)
   ) {
     stop("Supply finite cfi values in (0, 1].")

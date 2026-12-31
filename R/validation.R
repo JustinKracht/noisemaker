@@ -45,7 +45,7 @@ check_matrix <- function(x, name, correlation = FALSE) {
     !is.matrix(x) ||
       !is.numeric(x) ||
       !nrow(x) ||
-      any(!is.finite(x)) ||
+      !all(is.finite(x)) ||
       !isSymmetric(unname(x), tol = 1e-10)
   ) {
     stop(name, " must be a finite symmetric matrix.")
@@ -63,7 +63,7 @@ check_model <- function(mod) {
     stop("`mod` must contain loadings, Phi and Rpop.")
   }
   L <- mod$loadings
-  if (!is.matrix(L) || !is.numeric(L) || !ncol(L) || any(!is.finite(L))) {
+  if (!is.matrix(L) || !is.numeric(L) || !ncol(L) || !all(is.finite(L))) {
     stop("loadings must be a finite numeric matrix.")
   }
   check_matrix(mod$Phi, "Phi", TRUE)
@@ -80,7 +80,7 @@ check_model <- function(mod) {
     !is.null(mod$h2) &&
       (!is.numeric(mod$h2) ||
         length(mod$h2) != nrow(L) ||
-        any(!is.finite(mod$h2)) ||
+        !all(is.finite(mod$h2)) ||
         any(abs(mod$h2 - h2) > 1e-7))
   ) {
     stop("h2 disagrees with loadings and Phi.")

@@ -23,7 +23,7 @@ fa_model <- function(loadings, phi = NULL, analysis = "efa") {
       !is.numeric(loadings) ||
       !ncol(loadings) ||
       !nrow(loadings) ||
-      any(!is.finite(loadings))
+      !all(is.finite(loadings))
   ) {
     stop("loadings must be a nonempty finite numeric matrix.")
   }

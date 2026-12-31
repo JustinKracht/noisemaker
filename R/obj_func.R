@@ -50,10 +50,10 @@ obj_func <- function(
       !is.numeric(W) ||
       nrow(W) != p ||
       !ncol(W) ||
-      any(!is.finite(W)) ||
+      !all(is.finite(W)) ||
       !is.numeric(u) ||
       length(u) != p ||
-      any(!is.finite(u)) ||
+      !all(is.finite(u)) ||
       any(u <= 0)
   ) {
     stop("Invalid W, p or u.")
@@ -61,7 +61,7 @@ obj_func <- function(
   if (
     !is.numeric(par) ||
       length(par) != 2 ||
-      any(!is.finite(par)) ||
+      !all(is.finite(par)) ||
       any(par < 0 | par > 1)
   ) {
     stop("Invalid par.")
@@ -88,7 +88,7 @@ active_weights <- function(weights, r, cfi) {
   if (
     !is.numeric(weights) ||
       length(weights) != 2L ||
-      any(!is.finite(weights)) ||
+      !all(is.finite(weights)) ||
       any(weights < 0)
   ) {
     stop("Invalid weights.")
