@@ -3,7 +3,7 @@
 # streams, and account for the four preplanned looks within each cell.
 args <- commandArgs(trailingOnly = TRUE)
 stopifnot(length(args) == 1L)
-for (src in list.files("R", pattern = "[.]R$", full.names = TRUE)) source(src)
+pkgload::load_all(".", helpers = FALSE, debug = FALSE, quiet = TRUE)
 source("tests/testthat/helper-model.R")
 looks <- c(2000L, 4000L, 8000L, 16000L)
 cells <- rbind(expand.grid(p = c(9, 15, 30), target = c(.03, .05, .08),

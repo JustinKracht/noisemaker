@@ -1,5 +1,5 @@
 # Run from the package root. Optional first argument selects a CSV destination.
-for (src in list.files("R", pattern = "[.]R$", full.names = TRUE)) source(src)
+pkgload::load_all(".", helpers = FALSE, debug = FALSE, quiet = TRUE)
 source("tests/testthat/helper-model.R")
 m <- fixture(15)
 grid <- expand.grid(seed = 1:100, solver = c("optim", "auto"),

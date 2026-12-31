@@ -1,5 +1,5 @@
 # Run from the package root. Pair the initial normal draws across eps values.
-for (src in list.files("R", pattern = "[.]R$", full.names = TRUE)) source(src)
+pkgload::load_all(".", helpers = FALSE, debug = FALSE, quiet = TRUE)
 model <- fa_model(kronecker(diag(3), matrix(.6, 5)), .7 * diag(3) + .3)
 
 compare_shape <- function(eps) {

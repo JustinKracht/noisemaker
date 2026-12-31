@@ -2,7 +2,7 @@
 # Uses the source tree so an installed copy cannot mask the implementation.
 args <- commandArgs(trailingOnly = TRUE)
 stopifnot(length(args) == 1L)
-for (src in list.files("R", pattern = "[.]R$", full.names = TRUE)) source(src)
+pkgload::load_all(".", helpers = FALSE, debug = FALSE, quiet = TRUE)
 
 # Change one parameter at a time around the .60/.30 reference model.
 profiles <- data.frame(loading = c(.6, .45, .75, .6, .6),

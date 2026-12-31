@@ -2,7 +2,7 @@
 # Rscript --vanilla tools/release-grid.R grid.csv
 args <- commandArgs(TRUE)
 stopifnot(length(args) == 1)
-for (file in list.files("R", "[.]R$", full.names = TRUE)) source(file)
+pkgload::load_all(".", helpers = FALSE, debug = FALSE, quiet = TRUE)
 source("tests/testthat/helper-model.R")
 grid <- expand.grid(p = c(9, 15, 30, 60, 120), target = c(.03, .05, .08),
                     method = c("TKL", "CB"), fit = c("fixed", "refit"),

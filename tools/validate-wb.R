@@ -1,5 +1,5 @@
 # Run from the package root. Supply a destination CSV as the first argument.
-for (src in list.files("R", pattern = "[.]R$", full.names = TRUE)) source(src)
+pkgload::load_all(".", helpers = FALSE, debug = FALSE, quiet = TRUE)
 source("tests/testthat/helper-model.R")
 cells <- rbind(expand.grid(p = c(9, 15, 30), target = c(.03, .05, .08),
                            fit = "fixed", stringsAsFactors = FALSE),

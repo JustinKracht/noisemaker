@@ -30,7 +30,7 @@ jobs:
         run: |
           source("tools/check-coverage.R")
           covr::to_cobertura(coverage, filename = "coverage.xml")
-          cat("Verified **100% R line coverage**.\n",
+          cat("Verified **100% R and C++ line coverage**.\n",
               file = Sys.getenv("GITHUB_STEP_SUMMARY"), append = TRUE)
         shell: Rscript {0}
 

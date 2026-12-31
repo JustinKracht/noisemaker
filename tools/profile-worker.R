@@ -9,7 +9,11 @@ method <- args[6]
 p <- as.integer(args[7])
 n <- as.integer(args[8])
 fit <- args[9]
-for (file in list.files(src, "[.]R$", full.names = TRUE)) source(file)
+if (version == "current") {
+  library(noisemaker, lib.loc = src)
+} else {
+  for (file in list.files(src, "[.]R$", full.names = TRUE)) source(file)
+}
 source("tests/testthat/helper-model.R")
 mod <- fixture(p)
 colnames(mod$loadings) <- paste0("F", 1:3)

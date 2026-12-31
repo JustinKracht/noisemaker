@@ -55,11 +55,15 @@ with TemporaryDirectory() as tmp:
                 (old / Path(file).name).write_bytes(
                     subprocess.check_output(["git", "show", f"{rev}:{file}"]))
         sources[rev] = old
+    current = Path(tmp) / "current"
+    current.mkdir()
+    subprocess.check_call(["R", "CMD", "INSTALL", "--preclean", "--clean", "--no-docs",
+                           f"--library={current}", "."])
     for index, case in enumerate(cases):
         versions = [(sources[baseline], baseline)] if index < 3 else []
         if case[0] == "CB":
             versions.append((sources[prior], prior))
-        versions.append(("R", "current"))
+        versions.append((current, "current"))
         for source, version in versions:
             print(version, case, flush=True)
             for stage in ("measure", "profile"):
