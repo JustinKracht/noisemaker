@@ -14,7 +14,7 @@
 #'
 #' @references Wu, H., & Browne, M. W. (2015). Quantifying adventitious error in
 #'   a covariance structure as a random effect. *Psychometrika*, *80*(3),
-#'   571–600. <https://doi.org/10.1007/s11336-015-9451-3>
+#'   571–600. \doi{10.1007/s11336-015-9451-3}
 #'
 #' @export
 #' @details Draw a covariance matrix from IW(m, m Omega) and standardize

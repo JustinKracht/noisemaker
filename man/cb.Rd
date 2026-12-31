@@ -36,5 +36,5 @@ rmsea(Sigma, mod$Rpop, k = 3)
 Cudeck, R., & Browne, M. W. (1992). Constructing a covariance
 matrix that yields a specified minimizer and a specified minimum
 discrepancy function value. \emph{Psychometrika}, \emph{57}(3), 357–369.
-\url{https://doi.org/10.1007/BF02295424}
+\doi{10.1007/BF02295424}
 }

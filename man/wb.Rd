@@ -43,5 +43,5 @@ wb(mod, target_rmsea = 0.05)
 \references{
 Wu, H., & Browne, M. W. (2015). Quantifying adventitious error in
 a covariance structure as a random effect. \emph{Psychometrika}, \emph{80}(3),
-571–600. \url{https://doi.org/10.1007/s11336-015-9451-3}
+571–600. \doi{10.1007/s11336-015-9451-3}
 }

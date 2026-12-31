@@ -15,7 +15,7 @@
 #' @references Cudeck, R., & Browne, M. W. (1992). Constructing a covariance
 #'   matrix that yields a specified minimizer and a specified minimum
 #'   discrepancy function value. *Psychometrika*, *57*(3), 357–369.
-#'   <https://doi.org/10.1007/BF02295424>
+#'   \doi{10.1007/BF02295424}
 #' @examples
 #' Lambda <- kronecker(diag(3), matrix(.6, 5, 1))
 #' Phi <- matrix(.3, 3, 3)

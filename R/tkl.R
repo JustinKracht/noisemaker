@@ -51,7 +51,7 @@
 #' @references Tucker, L. R., Koopman, R. F., & Linn, R. L. (1969). Evaluation
 #'   of factor analytic research procedures by means of simulated correlation
 #'   matrices. *Psychometrika*, *34*(4), 421–459.
-#'   <https://doi.org/10.1007/BF02290601>
+#'   \doi{10.1007/BF02290601}
 #' @examples
 #' set.seed(42)
 #' Lambda <- kronecker(diag(3), matrix(.6, 5, 1))
