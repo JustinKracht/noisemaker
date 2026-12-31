@@ -1,0 +1,17 @@
+repos:
+  # Lint first so that air formats any code that jarl changes.
+  - repo: https://github.com/etiennebacher/jarl-pre-commit
+    rev: 1.0.0
+    hooks:
+      - id: jarl-check
+        args: [--fix, --allow-dirty]
+  - repo: https://github.com/posit-dev/air-pre-commit
+    rev: 0.13.0
+    hooks:
+      - id: air-format
+  - repo: https://github.com/pre-commit/mirrors-clang-format
+    rev: v23.1.8
+    hooks:
+      - id: clang-format
+        files: ^src/.*\.(cpp|h)$
+        exclude: ^src/RcppExports\.cpp$
