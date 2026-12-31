@@ -1,22 +1,3 @@
-# The ML discrepancy is strictly convex in S. To extremize tr(P S) on
-# F(S) <= f, diag(S) = 1, the Lagrange equations give
-# S^-1 = P + t P + diag(d). Positive t minimizes the trace (max CFI).
-# For fixed t, solve diag(S) = 1 by damped Newton on sum(d) - logdet(B),
-# where B = S^-1. Its Hessian is S * S (elementwise product).
-space_matrix <- function(B) {
-  for (iter in seq_len(100)) {
-    S <- chol2inv(chol(B))
-    g <- diag(S) - 1
-    if (max(abs(g)) < 1e-11) {
-      return(B)
-    }
-    step <- solve(S * S, g)
-    # Bound the step in the local Hessian norm to preserve definiteness.
-    diag(B) <- diag(B) + step / (1 + sqrt(sum(g * step)))
-  }
-  stop("Could not resolve the fit-space boundary at this model and RMSEA.")
-}
-
 space_limits <- function(mod, r) {
   V <- chol(mod$Rpop)
   P <- chol2inv(V)

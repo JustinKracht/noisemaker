@@ -65,21 +65,14 @@ tkl_loss <- function(par, Rpop, V, W, u, df, r, cfi, weights,
                      threshold, limit, penalty, return_values = FALSE, refit = NULL) {
   v <- unname(par[1])
   eps <- unname(par[2])
-  W <- sweep(W, 2, (1 - eps)^(seq_len(ncol(W)) - 1), "*")
-  ss <- rowSums(W^2)
-  if (any(ss == 0)) {
-    if (return_values) stop("Cannot scale a zero row in W.")
+  candidate <- tkl_candidate(v, eps, Rpop, W, u)
+  if (is.character(candidate)) {
+    if (return_values) stop(candidate)
     return(1e20)
   }
-  W <- W * sqrt(v * u / ss)
-  S <- Rpop + tcrossprod(W)
-  diag(S) <- 1
-  U <- tryCatch(chol(S), error = function(e) NULL)
-  if (is.null(U) || min(diag(U)) < 1e-7) {
-    if (return_values) stop("Candidate is singular or ill-conditioned.")
-    return(1e20)
-  }
-  fit <- if (is.null(refit)) fit_values(U, V, df) else evaluate_fit(refit, S, "refit")
+  W <- candidate$W
+  S <- candidate$S
+  fit <- if (is.null(refit)) fit_values(candidate$U, V, df) else evaluate_fit(refit, S, "refit")
   loss <- penalty * loading_violation(W, threshold, limit)
   if (weights[1] > 0) {
     loss <- loss + weights[1] * ((fit$rmsea - r) / if (r == 0) 1 else r)^2
@@ -92,6 +85,7 @@ tkl_loss <- function(par, Rpop, V, W, u, df, r, cfi, weights,
     loss <- loss + weights[2] * ((fit$cfi - cfi) / if (cfi == 1) 1 else 1 - cfi)^2
   }
   if (!return_values) return(loss)
+  dimnames(S) <- dimnames(Rpop)
   list(fn_value = loss, Rpop = Rpop, RpopME = S, W = W,
        rmsea = fit$rmsea, cfi = fit$cfi, v = v, eps = eps)
 }

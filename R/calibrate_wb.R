@@ -1,12 +1,3 @@
-# Bartlett A'A ~ W(m, I). If V'V = Omega, the covariance draw is
-# m V' A^-1 A^-T V. Fractional degrees of freedom are intentional.
-iw_draw <- function(V, m) {
-  p <- nrow(V)
-  A <- diag(sqrt(stats::rchisq(p, m + 1 - seq_len(p))))
-  A[lower.tri(A)] <- stats::rnorm(choose(p, 2))
-  crossprod(forwardsolve(A, V)) * m
-}
-
 # Expected fixed covariance discrepancy, used only to initialize the search.
 wb_expected <- function(p, m) {
   p * (p + 1) / (m - p - 1) +

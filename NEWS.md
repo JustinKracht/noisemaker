@@ -1,5 +1,9 @@
 # noisemaker 0.0.0.9000
 
+* The ML discrepancy, TKL candidate, fit-space and Wu-Browne sampling
+  routines are now compiled C++. Seeded results agree with the R versions
+  up to rounding error. Installing from source requires a C++ compiler.
+
 * Added `dynamic_cutoffs()` to estimate cutoffs and power using simulation
   or an experimental chi-square approximation.
 

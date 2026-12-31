@@ -22,7 +22,11 @@ Description: Tools to simulate population correlation matrices with various
 License: GPL (>= 3) + file LICENSE
 Encoding: UTF-8
 LazyData: true
+LinkingTo:
+    Rcpp,
+    RcppArmadillo
 Imports:
+    Rcpp,
     ggplot2 (>= 3.4.0),
     rlang,
     GA (>= 3.2.1),
