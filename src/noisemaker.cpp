@@ -4,6 +4,10 @@
 // Use Rcpp::stop() for errors in this file. Rf_error() skips C++ destructors
 // and leaks every live matrix.
 
+// R CMD check requires this setting. Rcpp does not generate it.
+// [[Rcpp::init]]
+void force_symbols(DllInfo* dll) { R_forceSymbols(dll, TRUE); }
+
 // Solve V'X = B for an upper triangular V.
 static arma::mat solve_transposed(const arma::mat& V, const arma::mat& B) {
   return arma::solve(arma::trimatl(V.t()), B,

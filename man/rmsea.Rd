@@ -15,6 +15,9 @@ matrix.}
 
 \item{k}{(scalar) Number of major common factors.}
 }
+\value{
+The RMSEA as a single number.
+}
 \description{
 Given two correlation matrices of the same dimension, calculate the RMSEA
 value using the degrees of freedom for the exploratory factor analysis model
@@ -27,8 +30,10 @@ where \eqn{p} is the number of items and \eqn{k} is the number of major
 factors.
 }
 \examples{
-mod <- fungible::simFA(Model = list(NFac = 3),
-                       Seed = 42)
+Lambda <- kronecker(diag(3), matrix(.6, 5, 1))
+Phi <- matrix(.3, 3, 3)
+diag(Phi) <- 1
+mod <- fa_model(Lambda, Phi)
 set.seed(42)
 Omega <- mod$Rpop
 Sigma <- noisemaker(

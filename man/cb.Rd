@@ -7,7 +7,7 @@
 cb(mod, target_rmsea, fit = "fixed")
 }
 \arguments{
-\item{mod}{A \code{fungible::simFA()} model object.}
+\item{mod}{An \code{\link[=fa_model]{fa_model()}} or \code{fungible::simFA()} model object.}
 
 \item{target_rmsea}{(scalar) Target RMSEA value.}
 
@@ -16,14 +16,25 @@ legacy EFA degrees of freedom. \code{"refit"} projects against all EFA
 loading directions and checks the achieved RMSEA by ML refitting.
 Stationarity alone cannot guarantee a global minimum.}
 }
+\value{
+A population correlation matrix with the dimensions of the model.
+}
 \description{
 Generate a population correlation matrix using the model described in Cudeck
 and Browne (1992). Analytic derivatives define the ML stationary
 directions. An eigenvalue bound keeps the result positive definite.
 }
+\examples{
+Lambda <- kronecker(diag(3), matrix(.6, 5, 1))
+Phi <- matrix(.3, 3, 3)
+diag(Phi) <- 1
+mod <- fa_model(Lambda, Phi)
+Sigma <- cb(mod, target_rmsea = .05)
+rmsea(Sigma, mod$Rpop, k = 3)
+}
 \references{
 Cudeck, R., & Browne, M. W. (1992). Constructing a covariance
 matrix that yields a specified minimizer and a specified minimum
 discrepancy function value. \emph{Psychometrika}, \emph{57}(3), 357–369.
-\url{https://doi.org/10/cq6ckd}
+\doi{10.1007/BF02295424}
 }

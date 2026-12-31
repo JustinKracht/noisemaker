@@ -30,7 +30,7 @@ median_interval <- function(x) {
 
 #' Calibrate the median RMSEA of Wu and Browne correlation draws
 #'
-#' @param mod A simFA object or list with loadings, Phi and Rpop.
+#' @param mod An [fa_model()], simFA object or list with loadings, Phi and Rpop.
 #' @param target_rmsea A positive target for the distribution median.
 #' @param fit Use `"fixed"` or `"refit"` for ML EFA scoring.
 #' @param pilot Initial pilot size. Each subsequent round doubles this size.
@@ -44,6 +44,12 @@ median_interval <- function(x) {
 #'   and the interval width is at most three percent of the target, or at
 #'   the pilot limit. At the limit one final precision correction is applied.
 #'   Check the pilot history for uncertainty. Calibration consumes random draws.
+#' @examples
+#' set.seed(42)
+#' mod <- fa_model(matrix(.6, 6, 1))
+#' calibration <- calibrate_wb(mod, target_rmsea = .05)
+#' calibration$history
+#' wb(mod, target_rmsea = .05, wb_mod = calibration)$m
 #' @export
 calibrate_wb <- function(
   mod,

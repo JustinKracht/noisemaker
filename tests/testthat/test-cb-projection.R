@@ -40,7 +40,7 @@ test_that("CB checks the final refit and scales to large models", {
 })
 
 test_that("CB brackets high targets inside the positive definite interval", {
-  mod <- fungible::simFA(Seed = 42)
+  mod <- fixture(15)
   set.seed(42)
   S <- cb(mod, target_rmsea = .5)
   expect_true(all(is.finite(chol(S))))

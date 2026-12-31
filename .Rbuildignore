@@ -16,3 +16,6 @@
 ^\.clang-tidy$
 ^\.pre-commit-config\.yaml$
 ^jarl\.toml$
+^tools$
+^cran-comments\.md$
+^CRAN-SUBMISSION$

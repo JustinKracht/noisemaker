@@ -7,7 +7,7 @@
 evaluate_fit(mod, Sigma, fit = "fixed")
 }
 \arguments{
-\item{mod}{A \code{\link[=cfa_model]{cfa_model()}}, simFA model or list with loadings, Phi and Rpop.}
+\item{mod}{A \code{\link[=cfa_model]{cfa_model()}}, \code{\link[=fa_model]{fa_model()}}, simFA model or list with loadings, Phi and Rpop.}
 
 \item{Sigma}{A positive definite population correlation matrix in model order.}
 
@@ -32,7 +32,8 @@ The best converged solution can be a local minimum. A failed refit
 raises an error. CFI is NA when the independence discrepancy is zero.
 }
 \examples{
-m <- fungible::simFA(Seed = 42)
+set.seed(42)
+m <- fa_model(matrix(.6, 6, 1))
 s <- noisemaker(m)$Sigma
 evaluate_fit(m, s)
 evaluate_fit(m, s, fit = "refit")

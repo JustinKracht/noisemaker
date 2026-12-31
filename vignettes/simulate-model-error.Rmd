@@ -39,11 +39,11 @@ $$
 $$
 \noindent where $\mathbf{E}$ is a non-null error matrix.
 
-The *noisemaker* package includes functions that allow users to generate population correlation matrices with user-specified fit statistics, given a particular factor model. This vignette will demonstrate how to generate $\Sigma$ matrices with user-specified root-mean-square error of approximation (RMSEA) and/or comparative fit index (CFI) values using (a) the Tucker, Koopman, and Linn (1969) method, (b) the Cudeck and Browne (1996) method, and (c) the Wu and Browne (2015) method. In the following sections, I will give examples and further details regarding how to generate population correlation matrices with model error using each of these methods.
+The *noisemaker* package includes functions that allow users to generate population correlation matrices with user-specified fit statistics, given a particular factor model. This vignette will demonstrate how to generate $\Sigma$ matrices with user-specified root-mean-square error of approximation (RMSEA) and/or comparative fit index (CFI) values using (a) the Tucker, Koopman, and Linn (1969) method, (b) the Cudeck and Browne (1992) method, and (c) the Wu and Browne (2015) method. In the following sections, I will give examples and further details regarding how to generate population correlation matrices with model error using each of these methods.
 
 ## Specifying a Model
 
-For the purposes of this example, we will use a factor model with three latent factors and nine items. We can create this model using the `fungible::simFA()` function.
+For the purposes of this example, we will use a factor model with three latent factors and nine items. We can create this model using the `fa_model()` function.
 
 ```{r create-model}
 # Specify the factor model
@@ -56,15 +56,7 @@ Phi <- matrix(c( 1, .3, .3,
                 .3, .3,  1),
               ncol = 3, byrow = TRUE)
 
-mod <- fungible::simFA(
-  Model = list(NFac = 3,
-               NItemPerFac = 3,
-               Model = "oblique"),
-  Loadings = list(FacPattern = Lambda),
-  Phi = list(PhiType = "user",
-             UserPhi = Phi),
-  Seed = 42
-)
+mod <- fa_model(Lambda, Phi)
 ```
 
 Let's take a quick look at the factor-pattern and factor correlation matrices:

@@ -2,11 +2,11 @@
 
 library(noisemaker)
 
-mod <- fungible::simFA(ModelError = list(ModelError = TRUE), Seed = 42)
-set.seed(42)
-X <- fungible::rcor(5)
+X <- fixture(5, 1)$Rpop
 
 test_that("RMSEA value agrees with the RMSEA value from `simFA()`", {
+  skip_if_not_installed("fungible")
+  mod <- fungible::simFA(ModelError = list(ModelError = TRUE), Seed = 42)
   expect_equal(
     rmsea(mod$RpopME, mod$Rpop, k = 3),
     mod$ModelErrorFitStats$RMSEA_theta

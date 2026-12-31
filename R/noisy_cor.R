@@ -8,6 +8,12 @@
 #'   including target checks for TKL, projected TKL and CB. The WB precision is in `m`.
 #'   See `x$method$calibration$history` for WB pilot diagnostics. A retained
 #'   TKL miss includes the best candidate's indices and parameters.
+#' @examples
+#' set.seed(42)
+#' mod <- fa_model(matrix(.6, 6, 1))
+#' x <- add_model_error(mod, method_cb(), rmsea = .05, n = 2)
+#' fit_indices(x)
+#' fit_indices(x, refit = TRUE)
 #' @export
 fit_indices <- function(x, refit = FALSE) {
   if (!inherits(x, "noisy_cor")) {

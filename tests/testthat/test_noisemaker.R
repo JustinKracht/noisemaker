@@ -3,7 +3,7 @@
 library(noisemaker)
 
 
-mod <- fungible::simFA(Seed = 42)
+mod <- fixture(15)
 set.seed(42)
 
 test_that("only TKL accepts a CFI target", {
@@ -13,6 +13,7 @@ test_that("only TKL accepts a CFI target", {
 })
 
 test_that("A warning is given if a `simFA()` model is provided that includes model error", {
+  skip_if_not_installed("fungible")
   mod3 <- fungible::simFA(ModelError = list(ModelError = TRUE))
   expect_warning(noisemaker(mod3, method = "WB"))
   expect_warning(noisemaker(mod3, method = "CB"))

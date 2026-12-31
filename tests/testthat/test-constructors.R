@@ -9,6 +9,7 @@ test_that("model constructors reproduce population structure and preserve labels
   expect_output(print(mod), "15 items, 3 factors")
   expect_identical(as_fa_model(mod), mod)
   expect_identical(as_fa_model(m$loadings)$Phi, diag(3))
+  skip_if_not_installed("fungible")
   simulated <- fungible::simFA(Seed = 42)
   expect_identical(as_fa_model(simulated)$Rpop, simulated$Rpop)
   simulated$cn$ModelError$ModelError <- TRUE

@@ -1,12 +1,15 @@
-#' Generate an sem model from a simFA model object
+#' Generate an sem model from a factor model
 #'
-#' @param mod A `fungible::simFA()` model object.
+#' @param mod An [fa_model()] or `fungible::simFA()` model object.
 #'
+#' @return A list with three elements: `model`, the `semmod` object from
+#'   [sem::specifyModel()]; `theta`, a named vector of the parameter values; and
+#'   `latent_var`, the factor names.
 #' @export
 #'
 #' @examples
-#' ex_mod <- fungible::simFA(Seed = 42)
-#' semify(mod = ex_mod)
+#' mod <- fa_model(matrix(.6, 6, 1))
+#' semify(mod)
 semify <- function(mod) {
   mod <- check_model(mod)
   L <- mod$loadings

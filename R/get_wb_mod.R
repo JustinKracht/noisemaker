@@ -12,7 +12,7 @@
 #' be used to predict a `target_rmsea` value that will give solutions with RMSEA
 #' values that are close to the desired value.
 #'
-#' @param mod A `fungible::simFA()` model object.
+#' @param mod An [fa_model()] or `fungible::simFA()` model object.
 #' @param n The number of times to evaluate `wb()` at each point.
 #' @param values The number of target RMSEA values to evaluate from lower to upper.
 #'   At least three points are required for quadratic calibration.
@@ -27,7 +27,10 @@
 #' @export
 #'
 #' @examples
-#' mod <- fungible::simFA(Seed = 42)
+#' Lambda <- kronecker(diag(3), matrix(.6, 5, 1))
+#' Phi <- matrix(.3, 3, 3)
+#' diag(Phi) <- 1
+#' mod <- fa_model(Lambda, Phi)
 #' set.seed(42)
 #' wb_mod <- get_wb_mod(mod)
 #' noisemaker(mod, method = "WB", target_rmsea = 0.05, wb_mod = wb_mod)

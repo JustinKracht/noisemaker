@@ -15,12 +15,15 @@
 #'   where \eqn{p} is the number of items and \eqn{k} is the number of major
 #'   factors.
 #'
+#' @return The RMSEA as a single number.
 #' @md
 #' @export
 #'
 #' @examples
-#' mod <- fungible::simFA(Model = list(NFac = 3),
-#'                        Seed = 42)
+#' Lambda <- kronecker(diag(3), matrix(.6, 5, 1))
+#' Phi <- matrix(.3, 3, 3)
+#' diag(Phi) <- 1
+#' mod <- fa_model(Lambda, Phi)
 #' set.seed(42)
 #' Omega <- mod$Rpop
 #' Sigma <- noisemaker(

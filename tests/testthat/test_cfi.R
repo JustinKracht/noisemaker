@@ -1,14 +1,14 @@
 # Test cfi()
 
 library(noisemaker)
-mod <- fungible::simFA(ModelError = list(ModelError = TRUE), Seed = 42)
-set.seed(42)
-X <- fungible::rcor(5)
-Y <- fungible::rcor(6)
+X <- fixture(5, 1)$Rpop
+Y <- fixture(6, 1)$Rpop
 Z <- Y
 Z[1, 2] <- 1
 
 test_that("CFI value agrees with the CFI value from `simFA()`", {
+  skip_if_not_installed("fungible")
+  mod <- fungible::simFA(ModelError = list(ModelError = TRUE), Seed = 42)
   expect_equal(cfi(mod$RpopME, mod$Rpop), mod$ModelErrorFitStats$CFI_theta)
 })
 

@@ -1,6 +1,6 @@
 # Tests for wb()
 
-mod <- fungible::simFA(Seed = 42)
+mod <- fixture(15)
 Omega <- mod$Rpop
 
 set.seed(42)
