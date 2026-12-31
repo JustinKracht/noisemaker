@@ -1,4 +1,4 @@
-# noisemaker 0.0.0.9000
+# noisemaker 1.0.0
 
 * The ML discrepancy, TKL candidate, fit-space and Wu-Browne sampling
   routines are now compiled C++. Seeded results agree with the R versions

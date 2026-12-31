@@ -7,7 +7,7 @@
 
 [![Test coverage](https://github.com/JustinKracht/noisemaker/actions/workflows/test-coverage.yaml/badge.svg?branch=main)](https://github.com/JustinKracht/noisemaker/actions/workflows/test-coverage.yaml)
 [![Lifecycle:
-experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
 <!-- badges: end -->
 
 Generate population correlation matrices with controlled model error for
