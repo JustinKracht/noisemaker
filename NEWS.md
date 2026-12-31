@@ -1,3 +1,12 @@
+# noisemaker 1.0.1
+
+* Examples, tests and the vignette no longer need the suggested fungible
+  package, and every exported function now documents its return value and
+  has an example.
+
+* The license is now stated as GPL (>= 3) without an extra file. The terms
+  have not changed.
+
 # noisemaker 1.0.0
 
 * The ML discrepancy, TKL candidate, fit-space and Wu-Browne sampling

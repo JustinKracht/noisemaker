@@ -1,6 +1,6 @@
 #' Evaluate population fit against the generating model or an ML refit
 #'
-#' @param mod A [cfa_model()], simFA model or list with loadings, Phi and Rpop.
+#' @param mod A [cfa_model()], [fa_model()], simFA model or list with loadings, Phi and Rpop.
 #' @param Sigma A positive definite population correlation matrix in model order.
 #' @param fit Use `"fixed"` (default) for the generating model or `"refit"`
 #'   for maximum likelihood refitting of the CFA or EFA with the original
@@ -15,7 +15,8 @@
 #'   are NA for fixed fit. A boundary means a uniqueness is within 1e-6
 #'   of the lower bound or one.
 #' @examples
-#' m <- fungible::simFA(Seed = 42)
+#' set.seed(42)
+#' m <- fa_model(matrix(.6, 6, 1))
 #' s <- noisemaker(m)$Sigma
 #' evaluate_fit(m, s)
 #' evaluate_fit(m, s, fit = "refit")

@@ -13,14 +13,19 @@ error).}
 \item{Omega}{(matrix) Model-implied population correlation or covariance
 matrix.}
 }
+\value{
+The CFI as a single number, or NA if it is undefined.
+}
 \description{
 Given two correlation matrices of the same dimension, calculate the CFI value
 using the independence model as the null model. Returns NA if the
 independence discrepancy is zero.
 }
 \examples{
-mod <- fungible::simFA(Model = list(NFac = 3),
-                       Seed = 42)
+Lambda <- kronecker(diag(3), matrix(.6, 5, 1))
+Phi <- matrix(.3, 3, 3)
+diag(Phi) <- 1
+mod <- fa_model(Lambda, Phi)
 set.seed(42)
 Omega <- mod$Rpop
 Sigma <- noisemaker(

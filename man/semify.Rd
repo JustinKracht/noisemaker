@@ -2,17 +2,22 @@
 % Please edit documentation in R/semify.R
 \name{semify}
 \alias{semify}
-\title{Generate an sem model from a simFA model object}
+\title{Generate an sem model from a factor model}
 \usage{
 semify(mod)
 }
 \arguments{
-\item{mod}{A \code{fungible::simFA()} model object.}
+\item{mod}{An \code{\link[=fa_model]{fa_model()}} or \code{fungible::simFA()} model object.}
+}
+\value{
+A list with three elements: \code{model}, the \code{semmod} object from
+\code{\link[sem:specifyModel]{sem::specifyModel()}}; \code{theta}, a named vector of the parameter values; and
+\code{latent_var}, the factor names.
 }
 \description{
-Generate an sem model from a simFA model object
+Generate an sem model from a factor model
 }
 \examples{
-ex_mod <- fungible::simFA(Seed = 42)
-semify(mod = ex_mod)
+mod <- fa_model(matrix(.6, 6, 1))
+semify(mod)
 }

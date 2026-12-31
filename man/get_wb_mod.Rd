@@ -7,7 +7,7 @@
 get_wb_mod(mod, n = 50, values = 10, lower = 0.01, upper = 0.095)
 }
 \arguments{
-\item{mod}{A \code{fungible::simFA()} model object.}
+\item{mod}{An \code{\link[=fa_model]{fa_model()}} or \code{fungible::simFA()} model object.}
 
 \item{n}{The number of times to evaluate \code{wb()} at each point.}
 
@@ -40,7 +40,10 @@ be used to predict a \code{target_rmsea} value that will give solutions with RMS
 values that are close to the desired value.
 }
 \examples{
-mod <- fungible::simFA(Seed = 42)
+Lambda <- kronecker(diag(3), matrix(.6, 5, 1))
+Phi <- matrix(.3, 3, 3)
+diag(Phi) <- 1
+mod <- fa_model(Lambda, Phi)
 set.seed(42)
 wb_mod <- get_wb_mod(mod)
 noisemaker(mod, method = "WB", target_rmsea = 0.05, wb_mod = wb_mod)

@@ -7,7 +7,7 @@
 calibrate_wb(mod, target_rmsea, fit = "fixed", pilot = 128L, max_pilot = 4096L)
 }
 \arguments{
-\item{mod}{A simFA object or list with loadings, Phi and Rpop.}
+\item{mod}{An \code{\link[=fa_model]{fa_model()}}, simFA object or list with loadings, Phi and Rpop.}
 
 \item{target_rmsea}{A positive target for the distribution median.}
 
@@ -32,4 +32,11 @@ The search stops after a correction when the median is within one percent
 and the interval width is at most three percent of the target, or at
 the pilot limit. At the limit one final precision correction is applied.
 Check the pilot history for uncertainty. Calibration consumes random draws.
+}
+\examples{
+set.seed(42)
+mod <- fa_model(matrix(.6, 6, 1))
+calibration <- calibrate_wb(mod, target_rmsea = .05)
+calibration$history
+wb(mod, target_rmsea = .05, wb_mod = calibration)$m
 }

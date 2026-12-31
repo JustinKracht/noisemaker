@@ -1,6 +1,6 @@
 # Tests for get_wb_mod()
 
-mod <- fungible::simFA(Seed = 42)
+mod <- fixture(15)
 set.seed(42)
 
 test_that("Errors are thrown when `mod` isn't a simFA() object.", {

@@ -24,7 +24,24 @@
 #'   along with `Rpop`, `RpopME`, `W`, `RMSEA`, `CFI`, `v`, and `eps` values. If
 #'   `FALSE`, return only the objective function value.
 #'
+#' @return The objective function value, or a list that also contains the
+#'   matrices, fit indices and parameters if `return_values` is `TRUE`.
 #' @export
+#'
+#' @examples
+#' set.seed(42)
+#' mod <- fa_model(matrix(.6, 6, 1))
+#' W <- scale(matrix(rnorm(6 * 10), 6, 10))
+#' obj_func(
+#'   par = c(.1, .2),
+#'   Rpop = mod$Rpop,
+#'   W = W,
+#'   p = 6,
+#'   u = 1 - mod$h2,
+#'   df = mod$df,
+#'   target_rmsea = .05,
+#'   target_cfi = .95
+#' )
 
 obj_func <- function(
   par,

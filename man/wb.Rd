@@ -7,7 +7,7 @@
 wb(mod, target_rmsea, wb_mod = NULL, adjust_target = TRUE, fit = "fixed")
 }
 \arguments{
-\item{mod}{A \code{fungible::simFA()} model object.}
+\item{mod}{An \code{\link[=fa_model]{fa_model()}} or \code{fungible::simFA()} model object.}
 
 \item{target_rmsea}{(scalar) Target RMSEA value.}
 
@@ -32,8 +32,10 @@ it to a correlation matrix. Calibration targets the distribution median,
 so individual draws will vary. Reuse a calibration across repeated calls.
 }
 \examples{
-# Specify a default model using simFA()
-mod <- fungible::simFA(Seed = 42)
+Lambda <- kronecker(diag(3), matrix(.6, 5, 1))
+Phi <- matrix(.3, 3, 3)
+diag(Phi) <- 1
+mod <- fa_model(Lambda, Phi)
 
 set.seed(42)
 wb(mod, target_rmsea = 0.05)
@@ -41,8 +43,5 @@ wb(mod, target_rmsea = 0.05)
 \references{
 Wu, H., & Browne, M. W. (2015). Quantifying adventitious error in
 a covariance structure as a random effect. \emph{Psychometrika}, \emph{80}(3),
-571–600. \url{https://doi.org/10/gjrkc4}
-}
-\author{
-Justin Kracht \href{mailto:krach018@umn.edu}{krach018@umn.edu}
+571–600. \url{https://doi.org/10.1007/s11336-015-9451-3}
 }

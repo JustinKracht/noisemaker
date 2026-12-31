@@ -15,7 +15,7 @@ noisemaker(
 )
 }
 \arguments{
-\item{mod}{A \code{\link[fungible]{simFA}} model object.}
+\item{mod}{An \code{\link[=fa_model]{fa_model()}} or \code{fungible::simFA()} model object.}
 
 \item{method}{(character) Model error method to use ("TKL", "CB", or "WB").}
 
@@ -47,7 +47,10 @@ procedure finds a solution that produces RMSEA and/or CFI values that are
 close to the user-specified values.
 }
 \examples{
-mod <- fungible::simFA(Seed = 42)
+Lambda <- kronecker(diag(3), matrix(.6, 5, 1))
+Phi <- matrix(.3, 3, 3)
+diag(Phi) <- 1
+mod <- fa_model(Lambda, Phi)
 
 set.seed(42)
 # Simulate a population correlation matrix using the TKL method with target
@@ -62,7 +65,7 @@ noisemaker(mod, method = "TKL",
 noisemaker(mod, method = "CB",
            target_rmsea = 0.05)
 
-# Simulation a population correlation matrix using the WB method with target
+# Simulate a population correlation matrix using the WB method with target
 # RMSEA value specified.
 noisemaker(mod,
            method = "WB",

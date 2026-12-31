@@ -3,7 +3,7 @@
 #' Find the optimal W matrix such that the RMSEA and CFI values are as close as
 #' possible to the user-specified target values.
 #'
-#' @param mod A \code{\link[fungible]{simFA}} model object.
+#' @param mod An [fa_model()] or `fungible::simFA()` model object.
 #' @param target_rmsea (scalar) Target RMSEA value.
 #' @param target_cfi (scalar) Target CFI value.
 #' @param tkl_ctrl (list) A control list containing the following TKL-specific
@@ -43,11 +43,24 @@
 #'   The default absolute tolerances are 1e-6 for fixed fit and 1e-5 for refit.
 #'   A violation of the final loading constraints is an error.
 #'
+#' @return A list containing the objective function value (`fn_value`), the
+#'   model-implied matrix (`Rpop`), the matrix with model error (`RpopME`),
+#'   the minor factor loadings (`W`), `rmsea`, `cfi`, `v` and `eps`.
+#'   The diagnostics attribute records the solver details.
 #' @export
 #' @references Tucker, L. R., Koopman, R. F., & Linn, R. L. (1969). Evaluation
 #'   of factor analytic research procedures by means of simulated correlation
 #'   matrices. *Psychometrika*, *34*(4), 421–459.
-#'   <https://doi.org/10/chcxvf>
+#'   <https://doi.org/10.1007/BF02290601>
+#' @examples
+#' set.seed(42)
+#' Lambda <- kronecker(diag(3), matrix(.6, 5, 1))
+#' Phi <- matrix(.3, 3, 3)
+#' diag(Phi) <- 1
+#' mod <- fa_model(Lambda, Phi)
+#' result <- tkl(mod, target_rmsea = .05)
+#' result$rmsea
+#' result$cfi
 
 tkl <- function(
   mod,

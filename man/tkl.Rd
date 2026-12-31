@@ -13,7 +13,7 @@ tkl(
 )
 }
 \arguments{
-\item{mod}{A \code{\link[fungible]{simFA}} model object.}
+\item{mod}{An \code{\link[=fa_model]{fa_model()}} or \code{fungible::simFA()} model object.}
 
 \item{target_rmsea}{(scalar) Target RMSEA value.}
 
@@ -49,6 +49,12 @@ retain the fixed-fit legacy solvers.
 
 \item{fit}{Use \code{"fixed"} (default) or \code{"refit"} to target ML EFA fit.}
 }
+\value{
+A list containing the objective function value (\code{fn_value}), the
+model-implied matrix (\code{Rpop}), the matrix with model error (\code{RpopME}),
+the minor factor loadings (\code{W}), \code{rmsea}, \code{cfi}, \code{v} and \code{eps}.
+The diagnostics attribute records the solver details.
+}
 \description{
 Find the optimal W matrix such that the RMSEA and CFI values are as close as
 possible to the user-specified target values.
@@ -65,9 +71,19 @@ Exact fit uses zero minor variance unless explicit bounds exclude it.
 The default absolute tolerances are 1e-6 for fixed fit and 1e-5 for refit.
 A violation of the final loading constraints is an error.
 }
+\examples{
+set.seed(42)
+Lambda <- kronecker(diag(3), matrix(.6, 5, 1))
+Phi <- matrix(.3, 3, 3)
+diag(Phi) <- 1
+mod <- fa_model(Lambda, Phi)
+result <- tkl(mod, target_rmsea = .05)
+result$rmsea
+result$cfi
+}
 \references{
 Tucker, L. R., Koopman, R. F., & Linn, R. L. (1969). Evaluation
 of factor analytic research procedures by means of simulated correlation
 matrices. \emph{Psychometrika}, \emph{34}(4), 421–459.
-\url{https://doi.org/10/chcxvf}
+\url{https://doi.org/10.1007/BF02290601}
 }

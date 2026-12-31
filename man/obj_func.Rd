@@ -55,6 +55,25 @@ NWmaxLoading condition is violated.}
 along with \code{Rpop}, \code{RpopME}, \code{W}, \code{RMSEA}, \code{CFI}, \code{v}, and \code{eps} values. If
 \code{FALSE}, return only the objective function value.}
 }
+\value{
+The objective function value, or a list that also contains the
+matrices, fit indices and parameters if \code{return_values} is \code{TRUE}.
+}
 \description{
 This is the objective function that is minimized by the \code{\link{tkl}} function.
+}
+\examples{
+set.seed(42)
+mod <- fa_model(matrix(.6, 6, 1))
+W <- scale(matrix(rnorm(6 * 10), 6, 10))
+obj_func(
+  par = c(.1, .2),
+  Rpop = mod$Rpop,
+  W = W,
+  p = 6,
+  u = 1 - mod$h2,
+  df = mod$df,
+  target_rmsea = .05,
+  target_cfi = .95
+)
 }

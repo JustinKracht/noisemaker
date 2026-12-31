@@ -8,13 +8,21 @@
 #'   loading directions and checks the achieved RMSEA by ML refitting.
 #'   Stationarity alone cannot guarantee a global minimum.
 #'
-#' @param mod A `fungible::simFA()` model object.
+#' @param mod An [fa_model()] or `fungible::simFA()` model object.
 #' @param target_rmsea (scalar) Target RMSEA value.
+#' @return A population correlation matrix with the dimensions of the model.
 #' @export
 #' @references Cudeck, R., & Browne, M. W. (1992). Constructing a covariance
 #'   matrix that yields a specified minimizer and a specified minimum
 #'   discrepancy function value. *Psychometrika*, *57*(3), 357–369.
-#'   <https://doi.org/10/cq6ckd>
+#'   <https://doi.org/10.1007/BF02295424>
+#' @examples
+#' Lambda <- kronecker(diag(3), matrix(.6, 5, 1))
+#' Phi <- matrix(.3, 3, 3)
+#' diag(Phi) <- 1
+#' mod <- fa_model(Lambda, Phi)
+#' Sigma <- cb(mod, target_rmsea = .05)
+#' rmsea(Sigma, mod$Rpop, k = 3)
 
 cb <- function(mod, target_rmsea, fit = "fixed") {
   check_fit(fit)

@@ -3,7 +3,7 @@
 #' Generate a population correlation matrix using the model described in Wu and
 #' Browne (2015).
 #'
-#' @param mod A `fungible::simFA()` model object.
+#' @param mod An [fa_model()] or `fungible::simFA()` model object.
 #' @param target_rmsea (scalar) Target RMSEA value.
 #' @param wb_mod Reusable output of `calibrate_wb()` or a legacy
 #'   `get_wb_mod()` regression for fixed fit.
@@ -12,10 +12,9 @@
 #' @return A list containing the correlation draw and precision m.
 #'   The diagnostics attribute contains the calibration when used.
 #'
-#' @author Justin Kracht <krach018@umn.edu>
 #' @references Wu, H., & Browne, M. W. (2015). Quantifying adventitious error in
 #'   a covariance structure as a random effect. *Psychometrika*, *80*(3),
-#'   571–600. <https://doi.org/10/gjrkc4>
+#'   571–600. <https://doi.org/10.1007/s11336-015-9451-3>
 #'
 #' @export
 #' @details Draw a covariance matrix from IW(m, m Omega) and standardize
@@ -23,8 +22,10 @@
 #'   so individual draws will vary. Reuse a calibration across repeated calls.
 #'
 #' @examples
-#' # Specify a default model using simFA()
-#' mod <- fungible::simFA(Seed = 42)
+#' Lambda <- kronecker(diag(3), matrix(.6, 5, 1))
+#' Phi <- matrix(.3, 3, 3)
+#' diag(Phi) <- 1
+#' mod <- fa_model(Lambda, Phi)
 #'
 #' set.seed(42)
 #' wb(mod, target_rmsea = 0.05)

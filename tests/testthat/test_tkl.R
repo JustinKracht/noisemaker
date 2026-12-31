@@ -2,7 +2,8 @@
 
 library(noisemaker)
 
-mod <- fungible::simFA(Seed = 42)
+# RMSEA .05 and CFI .95 cannot both be met with these loadings.
+mod <- fixture(15, loading = .7)
 set.seed(42)
 
 test_that("legacy solvers reach single targets and compromise on joint targets", {

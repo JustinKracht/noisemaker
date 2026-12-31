@@ -22,3 +22,10 @@ TKL miss includes the best candidate's indices and parameters.
 \description{
 Extract draw-level population fit diagnostics
 }
+\examples{
+set.seed(42)
+mod <- fa_model(matrix(.6, 6, 1))
+x <- add_model_error(mod, method_cb(), rmsea = .05, n = 2)
+fit_indices(x)
+fit_indices(x, refit = TRUE)
+}
