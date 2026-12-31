@@ -21,7 +21,10 @@ test_that("controls reject malformed bounds, counts and starts", {
                    list(v_bounds = c(.1, .2), v_start = .3), list(maxit = 0),
                    list(NMinorFac = 0), list(max_tries = 1.5), list(ncores = 0),
                    list(unknown = 1), list(1), list(debug = 1), list(factr = -1),
-                   list(weights = c(-1, 1)), list(weights = c(0, 0)))) {
+                   list(weights = c(-1, 1)), list(weights = c(0, 0)),
+                   list(weights = c("a", 2)), list(eps_start = 2),
+                   list(optim_type = "ag"), list(penalty = -1),
+                   list(WmaxLoading = -1), list(NWmaxLoading = -1))) {
     expect_error(tkl(fixture(), .05, tkl_ctrl = opt))
   }
 })

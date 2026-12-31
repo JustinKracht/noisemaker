@@ -34,3 +34,12 @@ test_that("CB checks the final refit and scales to large models", {
   local_mocked_bindings(evaluate_fit = function(...) list(rmsea = .04))
   expect_error(cb(fixture(), .05, "refit"), "missed")
 })
+
+test_that("CB brackets high targets inside the positive definite interval", {
+  mod <- fungible::simFA(Seed = 42)
+  set.seed(42)
+  S <- cb(mod, target_rmsea = .5)
+  expect_true(all(is.finite(chol(S))))
+  expect_equal(rmsea(S, mod$Rpop, 3), .5)
+  expect_error(cb(fixture(15), 1), "positive-definite interval")
+})

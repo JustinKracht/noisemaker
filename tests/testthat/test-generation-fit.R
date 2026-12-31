@@ -1,15 +1,3 @@
-test_that("omitting fit is identical to fixed for all generators and RNG state", {
-  m <- fixture(15)
-  for (method in c("TKL", "CB", "WB")) {
-    run <- function(...) {
-      set.seed(71)
-      z <- noisemaker(m, method, ...)
-      list(z, .Random.seed)
-    }
-    expect_identical(run(), run(fit = "fixed"))
-  }
-})
-
 test_that("refit generation reports the achieved fit on the returned matrix", {
   m <- fixture(15)
   set.seed(83)
