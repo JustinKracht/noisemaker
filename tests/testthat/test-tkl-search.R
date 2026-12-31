@@ -12,12 +12,30 @@ test_that("single-target searches fix epsilon and honor the scoring convention",
   }
   expect_error(tkl(m, .05, .95, list(eps = .1)), "one active")
   expect_error(tkl(m, .05, tkl_ctrl = list(eps = 1.1)), "eps")
-  expect_error(tkl(m, .05, tkl_ctrl = list(optim_type = "ga"), fit = "refit"), "auto")
+  expect_error(
+    tkl(m, .05, tkl_ctrl = list(optim_type = "ga"), fit = "refit"),
+    "auto"
+  )
   expect_error(tkl(m, .05, fit = "r"), "fit")
-  expect_error(solve_tkl(function(...) stop("no fit"), c(0,0), c(1,1), NULL,
-                         tkl_options(list()), c(1,0), .05, NULL, "refit"), "No valid")
+  expect_error(
+    solve_tkl(
+      function(...) stop("no fit"),
+      c(0, 0),
+      c(1, 1),
+      NULL,
+      tkl_options(list()),
+      c(1, 0),
+      .05,
+      NULL,
+      "refit"
+    ),
+    "No valid"
+  )
   expect_equal(single_target(function(x) x + 1, 0, 1, FALSE, 10), 0)
-  expect_equal(single_target(function(x) (x - .15) * (x - .8), 0, 1, TRUE, 50), .15)
+  expect_equal(
+    single_target(function(x) (x - .15) * (x - .8), 0, 1, TRUE, 50),
+    .15
+  )
 })
 
 test_that("known feasible joint targets are recovered for a fixed draw", {
@@ -41,7 +59,11 @@ test_that("loading retries are bounded and counted", {
   bound <- mean(c(max(abs(x$W)), max(abs(y$W))))
   expect_gt(max(abs(x$W)), bound)
   set.seed(38)
-  z <- tkl(m, .05, tkl_ctrl = list(WmaxLoading = bound, NWmaxLoading = 0, max_tries = 2))
+  z <- tkl(
+    m,
+    .05,
+    tkl_ctrl = list(WmaxLoading = bound, NWmaxLoading = 0, max_tries = 2)
+  )
   expect_equal(attr(z, "diagnostics")$rejected, 1)
   expect_equal(z$W, y$W)
 })

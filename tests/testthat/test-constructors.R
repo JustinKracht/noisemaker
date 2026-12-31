@@ -30,8 +30,13 @@ test_that("invalid factor models fail early", {
 })
 
 test_that("method constructors validate their settings", {
-  m <- method_tkl(eps = .15, n_minor = 5, max_minor_loading = .3,
-                  max_minor_count = 1, v_bounds = c(.01, .2))
+  m <- method_tkl(
+    eps = .15,
+    n_minor = 5,
+    max_minor_loading = .3,
+    max_minor_count = 1,
+    v_bounds = c(.01, .2)
+  )
   expect_equal(m$control$NMinorFac, 5)
   expect_equal(m$control$NWmaxLoading, 1)
   expect_equal(m$control$WmaxLoading, .3)

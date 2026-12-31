@@ -1,7 +1,7 @@
 Package: noisemaker
 Type: Package
 Title: Simulate population correlation matrices with model error
-Version: 0.0.0.9000
+Version: 1.0.0
 URL: https://justinkracht.github.io/noisemaker/, https://github.com/JustinKracht/noisemaker
 BugReports: https://github.com/JustinKracht/noisemaker/issues
 Authors@R: person("Justin", "Kracht", email = "krach018@umn.edu", role = c("aut", "cre"))
@@ -22,7 +22,11 @@ Description: Tools to simulate population correlation matrices with various
 License: GPL (>= 3) + file LICENSE
 Encoding: UTF-8
 LazyData: true
+LinkingTo:
+    Rcpp,
+    RcppArmadillo
 Imports:
+    Rcpp,
     ggplot2 (>= 3.4.0),
     rlang,
     GA (>= 3.2.1),

@@ -22,11 +22,15 @@
 #' @export
 evaluate_fit <- function(mod, Sigma, fit = "fixed") {
   check_fit(fit)
-  if (inherits(mod, "cfa_model")) return(score_cfa(mod, Sigma, fit))
+  if (inherits(mod, "cfa_model")) {
+    return(score_cfa(mod, Sigma, fit))
+  }
   mod <- check_model(mod)
   U <- check_matrix(Sigma, "Sigma", TRUE)
   p <- nrow(Sigma)
-  if (p != nrow(mod$Rpop)) stop("Sigma and Rpop must have the same dimensions.")
+  if (p != nrow(mod$Rpop)) {
+    stop("Sigma and Rpop must have the same dimensions.")
+  }
   k <- ncol(mod$loadings)
   df <- efa_df(p, k)
   V <- chol(mod$Rpop)
@@ -39,15 +43,23 @@ evaluate_fit <- function(mod, Sigma, fit = "fixed") {
     fitted <- tcrossprod(unclass(result$loadings)) + diag(psi)
     fixed <- ml_discrepancy(U, V)
     V <- chol(fitted)
-    if (all(1 - mod$h2 >= .005) &&
-        ml_discrepancy(U, V) > fixed + 1e-7 * max(1, fixed)) {
+    if (
+      all(1 - mod$h2 >= .005) &&
+        ml_discrepancy(U, V) > fixed + 1e-7 * max(1, fixed)
+    ) {
       stop("Refit is worse than the admissible generating model.")
     }
   }
   scores <- fit_values(U, V, df)
-  data.frame(fit = fit, discrepancy = scores$discrepancy, df = df,
-             rmsea = scores$rmsea, cfi = scores$cfi,
-             converged = converged, boundary = boundary)
+  data.frame(
+    fit = fit,
+    discrepancy = scores$discrepancy,
+    df = df,
+    rmsea = scores$rmsea,
+    cfi = scores$cfi,
+    converged = converged,
+    boundary = boundary
+  )
 }
 
 refit_efa <- function(Sigma, k, uniqueness, fitter = stats::factanal) {
@@ -55,17 +67,28 @@ refit_efa <- function(Sigma, k, uniqueness, fitter = stats::factanal) {
   errors <- character()
   for (start in list(NULL, pmax(.005, uniqueness))) {
     candidate <- tryCatch(
-      fitter(covmat = Sigma, factors = k, rotation = "none", start = start,
-             control = list(lower = .005)),
+      fitter(
+        covmat = Sigma,
+        factors = k,
+        rotation = "none",
+        start = start,
+        control = list(lower = .005)
+      ),
       error = function(e) e
     )
     if (inherits(candidate, "error")) {
       errors <- c(errors, conditionMessage(candidate))
       next
     }
-    if (!isTRUE(candidate$converged) || !is.finite(candidate$criteria[1])) next
-    if (is.null(best) || candidate$criteria[1] < best$criteria[1]) best <- candidate
+    if (!isTRUE(candidate$converged) || !is.finite(candidate$criteria[1])) {
+      next
+    }
+    if (is.null(best) || candidate$criteria[1] < best$criteria[1]) {
+      best <- candidate
+    }
   }
-  if (is.null(best)) stop("EFA refit failed. ", paste(unique(errors), collapse = " "))
+  if (is.null(best)) {
+    stop("EFA refit failed. ", paste(unique(errors), collapse = " "))
+  }
   best
 }

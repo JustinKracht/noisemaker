@@ -27,18 +27,39 @@
 #' method_cb()
 #' method_wb()
 #' @export
-method_tkl <- function(eps = NULL, n_minor = 50L, v_bounds = NULL,
-                       eps_bounds = c(0, 1), max_minor_loading = NULL,
-                       max_minor_count = 2L, max_tries = 100L, maxit = 5000L,
-                       weights = c(1, 1)) {
-  if (!is.numeric(weights) || length(weights) != 2L ||
-      any(!is.finite(weights)) || any(weights <= 0) || !is.finite(sum(weights))) {
+method_tkl <- function(
+  eps = NULL,
+  n_minor = 50L,
+  v_bounds = NULL,
+  eps_bounds = c(0, 1),
+  max_minor_loading = NULL,
+  max_minor_count = 2L,
+  max_tries = 100L,
+  maxit = 5000L,
+  weights = c(1, 1)
+) {
+  if (
+    !is.numeric(weights) ||
+      length(weights) != 2L ||
+      !all(is.finite(weights)) ||
+      any(weights <= 0) ||
+      !is.finite(sum(weights))
+  ) {
     stop("weights must contain two positive finite weights.")
   }
-  ctrl <- list(eps = eps, NMinorFac = n_minor, eps_bounds = eps_bounds,
-               WmaxLoading = max_minor_loading, NWmaxLoading = max_minor_count,
-               max_tries = max_tries, maxit = maxit, weights = weights)
-  if (!is.null(v_bounds)) ctrl$v_bounds <- v_bounds
+  ctrl <- list(
+    eps = eps,
+    NMinorFac = n_minor,
+    eps_bounds = eps_bounds,
+    WmaxLoading = max_minor_loading,
+    NWmaxLoading = max_minor_count,
+    max_tries = max_tries,
+    maxit = maxit,
+    weights = weights
+  )
+  if (!is.null(v_bounds)) {
+    ctrl$v_bounds <- v_bounds
+  }
   tkl_options(ctrl)
   structure(list(name = "TKL", control = ctrl), class = "noise_method")
 }
@@ -57,8 +78,15 @@ method_wb <- function(calibration = NULL, pilot = 128L, max_pilot = 4096L) {
   }
   check_number(pilot, "pilot", 16, integer = TRUE)
   check_number(max_pilot, "max_pilot", pilot, integer = TRUE)
-  structure(list(name = "WB", calibration = calibration,
-                 pilot = pilot, max_pilot = max_pilot), class = "noise_method")
+  structure(
+    list(
+      name = "WB",
+      calibration = calibration,
+      pilot = pilot,
+      max_pilot = max_pilot
+    ),
+    class = "noise_method"
+  )
 }
 
 #' @rdname method_tkl
@@ -66,6 +94,8 @@ method_wb <- function(calibration = NULL, pilot = 128L, max_pilot = 4096L) {
 method_projected_tkl <- function(eps = .2, n_minor = 50L) {
   check_number(eps, "eps", 0, 1)
   check_number(n_minor, "n_minor", 1, integer = TRUE)
-  structure(list(name = "Projected TKL", eps = eps, n_minor = n_minor),
-            class = "noise_method")
+  structure(
+    list(name = "Projected TKL", eps = eps, n_minor = n_minor),
+    class = "noise_method"
+  )
 }

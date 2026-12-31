@@ -6,10 +6,16 @@ test_that("fractional Bartlett draws have the correct covariance and discrepancy
   draws <- replicate(3000, iw_draw(V, m))
   expect_lt(max(abs(apply(draws, 1:2, mean) - m * O / (m - 7))), .04)
   d <- apply(draws, 3, function(S) ml_discrepancy(chol(S), V))
-  expect_lt(abs(mean(d) - wb_expected(6, m)), 4 * stats::sd(d) / sqrt(length(d)))
+  expect_lt(
+    abs(mean(d) - wb_expected(6, m)),
+    4 * stats::sd(d) / sqrt(length(d))
+  )
   expect_equal(wb_initial(6, 9, 1e-6, "fixed"), 21 / (9 * 1e-12))
-  expect_equal(wb_expected(6, wb_initial(6, 9, .05, "fixed")), 9 * .05^2,
-               tolerance = 1e-6)
+  expect_equal(
+    wb_expected(6, wb_initial(6, 9, .05, "fixed")),
+    9 * .05^2,
+    tolerance = 1e-6
+  )
 })
 
 test_that("calibrations bind the model, target and scoring convention", {

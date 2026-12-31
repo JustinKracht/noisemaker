@@ -38,3 +38,20 @@ test_that("CB and WB accept exact fit without calibration or draws", {
   expect_error(get_wb_mod(m, values = 2), "integer")
   expect_error(get_wb_mod(m, lower = .09, upper = .08), "lower")
 })
+
+test_that("every generator rejects invalid targets and models", {
+  m <- fixture()
+  for (f in list(tkl, cb, wb, noisemaker)) {
+    for (x in list("a", -.01, 1.01)) {
+      expect_error(f(m, target_rmsea = x), "target_rmsea")
+    }
+    expect_error(f(m, target_rmsea = NULL), "target_rmsea")
+    for (x in list("a", NULL, list(a = 1))) {
+      expect_error(f(x, target_rmsea = .05), "must contain loadings")
+    }
+  }
+  for (x in list("a", 1.01)) {
+    expect_error(tkl(m, target_cfi = x), "target_cfi")
+    expect_error(noisemaker(m, target_cfi = x), "target_cfi")
+  }
+})

@@ -20,11 +20,20 @@ for (report in list.files("studies", pattern = "\\.Rmd$", full.names = TRUE)) {
   )
 }
 
-stopifnot(file.copy("docs/lean/NoisemakerML.lean", verification, overwrite = TRUE))
+stopifnot(file.copy(
+  "docs/lean/NoisemakerML.lean",
+  verification,
+  overwrite = TRUE
+))
 rmarkdown::pandoc_convert(
   normalizePath("tools/README.md", mustWork = TRUE),
   to = "html",
   output = file.path(verification, "release.html"),
-  options = c("--standalone", "--include-before-body", nav,
-              "--metadata", "pagetitle=Noisemaker release checks")
+  options = c(
+    "--standalone",
+    "--include-before-body",
+    nav,
+    "--metadata",
+    "pagetitle=Noisemaker release checks"
+  )
 )

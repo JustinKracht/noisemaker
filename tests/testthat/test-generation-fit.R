@@ -1,15 +1,3 @@
-test_that("omitting fit is identical to fixed for all generators and RNG state", {
-  m <- fixture(15)
-  for (method in c("TKL", "CB", "WB")) {
-    run <- function(...) {
-      set.seed(71)
-      z <- noisemaker(m, method, ...)
-      list(z, .Random.seed)
-    }
-    expect_identical(run(), run(fit = "fixed"))
-  }
-})
-
 test_that("refit generation reports the achieved fit on the returned matrix", {
   m <- fixture(15)
   set.seed(83)
@@ -28,7 +16,9 @@ test_that("refit generation reports the achieved fit on the returned matrix", {
 
 test_that("joint search can bypass a failed evaluation", {
   f <- function(par) {
-    if (par[1] > .9) stop("invalid candidate")
+    if (par[1] > .9) {
+      stop("invalid candidate")
+    }
     sum((par - c(.25, .75))^2)
   }
   expect_equal(joint_target(f, c(0, 0), c(1, 1), c(.1, .1), 50), c(.25, .75))

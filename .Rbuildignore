@@ -11,3 +11,8 @@
 ^_pkgdown\.yml$
 ^pkgdown$
 ^_site$
+^air\.toml$
+^\.clang-format$
+^\.clang-tidy$
+^\.pre-commit-config\.yaml$
+^jarl\.toml$

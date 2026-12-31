@@ -3,8 +3,12 @@ test_that("CB reproduces MBESS for the same pattern, discrepancy and normal draw
   m <- fixture()
   spec <- semify(m)
   set.seed(42)
-  ref <- MBESS::Sigma.2.SigmaStar(model = spec$model, model.par = spec$theta,
-                                 latent.var = spec$latent_var, discrep = .05^2 * 12)
+  ref <- MBESS::Sigma.2.SigmaStar(
+    model = spec$model,
+    model.par = spec$theta,
+    latent.var = spec$latent_var,
+    discrep = .05^2 * 12
+  )
   set.seed(42)
   expect_lt(max(abs(cb(m, .05) - ref$Sigma.star)), 1e-6)
 })
@@ -33,4 +37,13 @@ test_that("CB checks the final refit and scales to large models", {
   expect_equal(rmsea(cb(m, .05), m$Rpop, 3), .05)
   local_mocked_bindings(evaluate_fit = function(...) list(rmsea = .04))
   expect_error(cb(fixture(), .05, "refit"), "missed")
+})
+
+test_that("CB brackets high targets inside the positive definite interval", {
+  mod <- fungible::simFA(Seed = 42)
+  set.seed(42)
+  S <- cb(mod, target_rmsea = .5)
+  expect_true(all(is.finite(chol(S))))
+  expect_equal(rmsea(S, mod$Rpop, 3), .5)
+  expect_error(cb(fixture(15), 1), "positive-definite interval")
 })

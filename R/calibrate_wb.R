@@ -1,26 +1,25 @@
-# Bartlett A'A ~ W(m, I). If V'V = Omega, the covariance draw is
-# m V' A^-1 A^-T V. Fractional degrees of freedom are intentional.
-iw_draw <- function(V, m) {
-  p <- nrow(V)
-  A <- diag(sqrt(stats::rchisq(p, m + 1 - seq_len(p))))
-  A[lower.tri(A)] <- stats::rnorm(choose(p, 2))
-  crossprod(forwardsolve(A, V)) * m
-}
-
 # Expected fixed covariance discrepancy, used only to initialize the search.
 wb_expected <- function(p, m) {
-  p * (p + 1) / (m - p - 1) +
+  p *
+    (p + 1) /
+    (m - p - 1) +
     sum(digamma((m + 1 - seq_len(p)) / 2) - log(m / 2))
 }
 
 wb_initial <- function(p, df, target, fit) {
-  if (fit == "refit") return(max(p + 2, 1 / target^2))
+  if (fit == "refit") {
+    return(max(p + 2, 1 / target^2))
+  }
   goal <- df * target^2
   upper <- p + 2 + p * (p + 1) / goal
   # Near machine precision avoid subtracting nearly equal log terms.
-  if (goal < 1e-7) return(p * (p + 1) / (2 * goal))
-  stats::uniroot(function(m) wb_expected(p, m) - goal,
-                 c(p + 1.0001, upper))$root
+  if (goal < 1e-7) {
+    return(p * (p + 1) / (2 * goal))
+  }
+  stats::uniroot(
+    function(m) wb_expected(p, m) - goal,
+    c(p + 1.0001, upper)
+  )$root
 }
 
 median_interval <- function(x) {
@@ -46,8 +45,13 @@ median_interval <- function(x) {
 #'   the pilot limit. At the limit one final precision correction is applied.
 #'   Check the pilot history for uncertainty. Calibration consumes random draws.
 #' @export
-calibrate_wb <- function(mod, target_rmsea, fit = "fixed",
-                         pilot = 128L, max_pilot = 4096L) {
+calibrate_wb <- function(
+  mod,
+  target_rmsea,
+  fit = "fixed",
+  pilot = 128L,
+  max_pilot = 4096L
+) {
   check_fit(fit)
   mod <- check_model(mod)
   check_number(target_rmsea, "target_rmsea", sqrt(.Machine$double.eps), 1)
@@ -62,23 +66,49 @@ calibrate_wb <- function(mod, target_rmsea, fit = "fixed",
   repeat {
     scores <- replicate(pilot, {
       S <- stats::cov2cor(iw_draw(V, m))
-      if (fit == "fixed") fit_values(chol(S), V, df)$rmsea else
+      if (fit == "fixed") {
+        fit_values(chol(S), V, df)$rmsea
+      } else {
         evaluate_fit(mod, S, "refit")$rmsea
+      }
     })
     interval <- median_interval(scores)
     observed <- stats::median(scores)
     history[[length(history) + 1L]] <- data.frame(
-      m = m, n = pilot, median = observed, lower = interval[1], upper = interval[2])
+      m = m,
+      n = pilot,
+      median = observed,
+      lower = interval[1],
+      upper = interval[2]
+    )
     ratio <- observed / target_rmsea
-    if (length(history) > 1 && abs(ratio - 1) <= .01 &&
-        diff(interval) <= .03 * target_rmsea) break
+    if (
+      length(history) > 1 &&
+        abs(ratio - 1) <= .01 &&
+        diff(interval) <= .03 * target_rmsea
+    ) {
+      break
+    }
     # Correct on the scale of excess degrees of freedom. This keeps
     # the Bartlett degrees positive when the requested error is large.
     m <- p - 1 + (m - p + 1) * ratio^2
-    if (!is.finite(m) || m < p) stop("WB target exceeds the supported precision range.")
-    if (pilot == max_pilot) break
+    if (!is.finite(m) || m < p) {
+      stop("WB target exceeds the supported precision range.")
+    }
+    if (pilot == max_pilot) {
+      break
+    }
     pilot <- min(2 * pilot, max_pilot)
   }
-  structure(list(m = m, omega = mod$Rpop, k = k, target = target_rmsea,
-                 fit = fit, history = do.call(rbind, history)), class = "wb_calibration")
+  structure(
+    list(
+      m = m,
+      omega = mod$Rpop,
+      k = k,
+      target = target_rmsea,
+      fit = fit,
+      history = do.call(rbind, history)
+    ),
+    class = "wb_calibration"
+  )
 }

@@ -3,9 +3,17 @@ projected_tkl_sample <- function(spec) {
   method <- spec$method
   if (spec$rmsea == 0) {
     score <- evaluate_fit(mod, mod$Rpop, spec$fit)
-    if (score$rmsea > 1e-6) stop("Projected TKL missed zero RMSEA after scoring.")
-    return(list(Sigma = mod$Rpop, rmsea = score$rmsea, cfi = score$cfi,
-                v = NA_real_, eps = method$eps, m = NA_real_))
+    if (score$rmsea > 1e-6) {
+      stop("Projected TKL missed zero RMSEA after scoring.")
+    }
+    return(list(
+      Sigma = mod$Rpop,
+      rmsea = score$rmsea,
+      cfi = score$cfi,
+      v = NA_real_,
+      eps = method$eps,
+      m = NA_real_
+    ))
   }
 
   # Unit allocation sets only the direction. Scaling follows projection.
@@ -31,7 +39,15 @@ projected_tkl_sample <- function(spec) {
   E <- crossprod(V, H %*% V)
   # EFA item rescaling or explicit CFA constraints imply a zero diagonal.
   diag(E) <- 0
-  result <- scale_direction(mod, spec$rmsea, spec$fit, mod$df, V, E, method$name)
+  result <- scale_direction(
+    mod,
+    spec$rmsea,
+    spec$fit,
+    mod$df,
+    V,
+    E,
+    method$name
+  )
   result$eps <- method$eps
   result
 }

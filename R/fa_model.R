@@ -15,18 +15,34 @@
 #' mod
 #' @export
 fa_model <- function(loadings, phi = NULL, analysis = "efa") {
-  if (!identical(analysis, "efa")) stop("Only analysis = 'efa' is supported.")
-  if (!is.matrix(loadings) || !is.numeric(loadings) || !ncol(loadings) ||
-      !nrow(loadings) || any(!is.finite(loadings))) {
+  if (!identical(analysis, "efa")) {
+    stop("Only analysis = 'efa' is supported.")
+  }
+  if (
+    !is.matrix(loadings) ||
+      !is.numeric(loadings) ||
+      !ncol(loadings) ||
+      !nrow(loadings) ||
+      !all(is.finite(loadings))
+  ) {
     stop("loadings must be a nonempty finite numeric matrix.")
   }
   k <- ncol(loadings)
-  if (is.null(phi)) phi <- diag(k)
+  if (is.null(phi)) {
+    phi <- diag(k)
+  }
   check_matrix(phi, "phi", TRUE)
-  if (nrow(phi) != k) stop("phi must have one row per loading column.")
+  if (nrow(phi) != k) {
+    stop("phi must have one row per loading column.")
+  }
   for (labels in dimnames(phi)) {
-    if (!is.null(labels) && !is.null(colnames(loadings)) &&
-        !identical(labels, colnames(loadings))) stop("Factor names or order disagree.")
+    if (
+      !is.null(labels) &&
+        !is.null(colnames(loadings)) &&
+        !identical(labels, colnames(loadings))
+    ) {
+      stop("Factor names or order disagree.")
+    }
   }
   O <- tcrossprod(loadings %*% phi, loadings)
   diag(O) <- 1
@@ -36,20 +52,39 @@ fa_model <- function(loadings, phi = NULL, analysis = "efa") {
 #' @rdname fa_model
 #' @export
 as_fa_model <- function(x) {
-  if (is.matrix(x)) return(fa_model(x))
+  if (is.matrix(x)) {
+    return(fa_model(x))
+  }
   m <- check_model(x)
   if (isTRUE(m$cn$ModelError$ModelError)) {
-    warning("Using the original population model without simulated error.", call. = FALSE)
+    warning(
+      "Using the original population model without simulated error.",
+      call. = FALSE
+    )
   }
   df <- efa_df(nrow(m$loadings), ncol(m$loadings))
-  structure(list(loadings = m$loadings, Phi = m$Phi, Rpop = m$Rpop,
-                 h2 = m$h2, analysis = "efa", df = df), class = "fa_model")
+  structure(
+    list(
+      loadings = m$loadings,
+      Phi = m$Phi,
+      Rpop = m$Rpop,
+      h2 = m$h2,
+      analysis = "efa",
+      df = df
+    ),
+    class = "fa_model"
+  )
 }
 
 #' @export
 print.fa_model <- function(x, ...) {
   k <- ncol(x$loadings)
-  cat(sprintf("<fa_model> %d items, %d %s, %d EFA degrees of freedom\n",
-              nrow(x$loadings), k, ngettext(k, "factor", "factors"), x$df))
+  cat(sprintf(
+    "<fa_model> %d items, %d %s, %d EFA degrees of freedom\n",
+    nrow(x$loadings),
+    k,
+    ngettext(k, "factor", "factors"),
+    x$df
+  ))
   invisible(x)
 }

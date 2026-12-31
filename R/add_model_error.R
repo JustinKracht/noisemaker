@@ -24,8 +24,15 @@
 #' fit_indices(x)
 #' x[[1]]
 #' @export
-add_model_error <- function(mod, method, rmsea = NULL, cfi = NULL, n = 1L,
-                            fit = "fixed", on_error = "stop") {
+add_model_error <- function(
+  mod,
+  method,
+  rmsea = NULL,
+  cfi = NULL,
+  n = 1L,
+  fit = "fixed",
+  on_error = "stop"
+) {
   spec <- prepare_generation(mod, method, rmsea, cfi, n, fit, on_error)
   generate_chunk(spec, seq_len(n), match.call())
 }
@@ -37,23 +44,41 @@ prepare_generation <- function(mod, method, rmsea, cfi, n, fit, on_error) {
   if (!identical(on_error, "stop") && !identical(on_error, "keep")) {
     stop("on_error must be 'stop' or 'keep'.")
   }
-  if (!inherits(method, "noise_method") || !method$name %in% c("TKL", "WB", "CB", "Projected TKL")) {
-    stop("Supply method_tkl(), method_projected_tkl(), method_cb() or method_wb().")
+  if (
+    !inherits(method, "noise_method") ||
+      !method$name %in% c("TKL", "WB", "CB", "Projected TKL")
+  ) {
+    stop(
+      "Supply method_tkl(), method_projected_tkl(), method_cb() or method_wb()."
+    )
   }
   cfa <- inherits(mod, "cfa_model")
-  if (cfa && method$name != "Projected TKL") stop("CFA requires method_projected_tkl().")
-  if (!cfa) mod <- as_fa_model(mod)
-  if (!is.null(cfi) && method$name != "TKL") stop("Only method_tkl() supports CFI.")
+  if (cfa && method$name != "Projected TKL") {
+    stop("CFA requires method_projected_tkl().")
+  }
+  if (!cfa) {
+    mod <- as_fa_model(mod)
+  }
+  if (!is.null(cfi) && method$name != "TKL") {
+    stop("Only method_tkl() supports CFI.")
+  }
   if (method$name == "TKL") {
     ctrl <- method$control
     bounds <- tkl_options(ctrl)$v_bounds
-    if (bounds[1] >= 1 - 1e-10) stop("No numerically safe v within v_bounds.")
+    if (bounds[1] >= 1 - 1e-10) {
+      stop("No numerically safe v within v_bounds.")
+    }
     if (!is.null(rmsea) && !is.null(cfi)) {
-      if (!is.null(ctrl$eps)) stop("Joint targets require free epsilon.")
+      if (!is.null(ctrl$eps)) {
+        stop("Joint targets require free epsilon.")
+      }
       if (xor(rmsea == 0, cfi == 1)) stop("Inconsistent perfect-fit targets.")
     }
-    if ((isTRUE(rmsea == 0) || isTRUE(cfi == 1)) &&
-        !is.null(ctrl$v_bounds) && ctrl$v_bounds[1] > 0) {
+    if (
+      (isTRUE(rmsea == 0) || isTRUE(cfi == 1)) &&
+        !is.null(ctrl$v_bounds) &&
+        ctrl$v_bounds[1] > 0
+    ) {
       stop("Perfect fit requires v_bounds to include zero.")
     }
   }
@@ -61,25 +86,58 @@ prepare_generation <- function(mod, method, rmsea, cfi, n, fit, on_error) {
     if (!is.null(method$calibration)) {
       check_calibration(method$calibration, mod, rmsea, fit)
     } else if (rmsea > 0) {
-      method$calibration <- calibrate_wb(mod, rmsea, fit, method$pilot, method$max_pilot)
+      method$calibration <- calibrate_wb(
+        mod,
+        rmsea,
+        fit,
+        method$pilot,
+        method$max_pilot
+      )
     }
   }
   projection <- if (method$name == "CB" && rmsea > 0) cb_projection(mod, fit)
   if (method$name == "Projected TKL" && rmsea > 0) {
     warn_drift(mod, rmsea)
-    projection <- if (cfa) cfa_projection(mod) else cb_projection(mod, "refit", fisher = TRUE)
+    projection <- if (cfa) {
+      cfa_projection(mod)
+    } else {
+      cb_projection(mod, "refit", fisher = TRUE)
+    }
   }
-  list(model = mod, method = method, rmsea = rmsea, cfi = cfi, projection = projection,
-       fit = fit, on_error = on_error, n = n)
+  list(
+    model = mod,
+    method = method,
+    rmsea = rmsea,
+    cfi = cfi,
+    projection = projection,
+    fit = fit,
+    on_error = on_error,
+    n = n
+  )
 }
 
 generate_draw <- function(spec) {
-  if (spec$method$name == "Projected TKL") return(projected_tkl_sample(spec))
-  if (!is.null(spec$projection)) {
-    return(cb_sample(spec$model, spec$rmsea, spec$fit, spec$model$df, spec$projection))
+  if (spec$method$name == "Projected TKL") {
+    return(projected_tkl_sample(spec))
   }
-  noisemaker(spec$model, spec$method$name, spec$rmsea, spec$cfi,
-             spec$method$control, spec$method$calibration, spec$fit)
+  if (!is.null(spec$projection)) {
+    return(cb_sample(
+      spec$model,
+      spec$rmsea,
+      spec$fit,
+      spec$model$df,
+      spec$projection
+    ))
+  }
+  noisemaker(
+    spec$model,
+    spec$method$name,
+    spec$rmsea,
+    spec$cfi,
+    spec$method$control,
+    spec$method$calibration,
+    spec$fit
+  )
 }
 
 generate_chunk <- function(spec, ids, call) {
@@ -94,10 +152,13 @@ generate_chunk <- function(spec, ids, call) {
   attempts <- rep(1L, n)
   reasons <- rep(NA_character_, n)
   for (j in seq_along(ids)) {
-    draw <- tryCatch(withCallingHandlers(
-      generate_draw(spec),
-      tkl_target_missed = function(w) invokeRestart("muffleWarning")
-    ), error = identity)
+    draw <- tryCatch(
+      withCallingHandlers(
+        generate_draw(spec),
+        tkl_target_missed = function(w) invokeRestart("muffleWarning")
+      ),
+      error = identity
+    )
     reason <- NULL
     if (inherits(draw, "error")) {
       reason <- conditionMessage(draw)
@@ -107,34 +168,56 @@ generate_chunk <- function(spec, ids, call) {
       if (!is.null(solver)) {
         attempts[j] <- solver$rejected + 1L
         missed <- names(solver$target_met)[!solver$target_met]
-        if (length(missed)) reason <- paste("Missed target", paste(missed, collapse = ", "))
+        if (length(missed)) {
+          reason <- paste("Missed target", paste(missed, collapse = ", "))
+        }
       }
       values[j, ] <- unlist(draw[fields], use.names = FALSE)
     }
     if (!is.null(reason)) {
       if (spec$on_error == "stop") {
-        stop(sprintf("%s draw %d failed. %s", method$name, ids[j], reason), call. = FALSE)
+        stop(
+          sprintf("%s draw %d failed. %s", method$name, ids[j], reason),
+          call. = FALSE
+        )
       }
       reasons[j] <- reason
     } else {
-      sigma[, , j] <- draw$Sigma
+      sigma[,, j] <- draw$Sigma
     }
   }
-  rows <- data.frame(.draw = ids, method = method$name, fit = spec$fit, df = model$df,
-                     target_rmsea = if (is.null(spec$rmsea)) NA_real_ else spec$rmsea,
-                     target_cfi = if (is.null(spec$cfi)) NA_real_ else spec$cfi,
-                     values, attempts = attempts, converged = is.na(reasons),
-                     reason = reasons)
-  structure(list(sigma = sigma, model = model, method = method,
-                 settings = spec[c("rmsea", "cfi", "fit", "on_error", "n")],
-                 fit = rows, call = call), class = "noisy_cor")
+  rows <- data.frame(
+    .draw = ids,
+    method = method$name,
+    fit = spec$fit,
+    df = model$df,
+    target_rmsea = if (is.null(spec$rmsea)) NA_real_ else spec$rmsea,
+    target_cfi = if (is.null(spec$cfi)) NA_real_ else spec$cfi,
+    values,
+    attempts = attempts,
+    converged = is.na(reasons),
+    reason = reasons
+  )
+  structure(
+    list(
+      sigma = sigma,
+      model = model,
+      method = method,
+      settings = spec[c("rmsea", "cfi", "fit", "on_error", "n")],
+      fit = rows,
+      call = call
+    ),
+    class = "noisy_cor"
+  )
 }
 
 warn_drift <- function(mod, rmsea) {
   baseline <- -2 * sum(log(diag(chol(mod$Rpop))))
   if (mod$df * rmsea^2 > .3 * baseline) {
-    warning("Target discrepancy exceeds 30% of the generating independence discrepancy. ",
-            "This exploratory threshold flags possible refit drift. Check fit = 'refit'.",
-            call. = FALSE)
+    warning(
+      "Target discrepancy exceeds 30% of the generating independence discrepancy. ",
+      "This exploratory threshold flags possible refit drift. Check fit = 'refit'.",
+      call. = FALSE
+    )
   }
 }

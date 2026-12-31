@@ -17,10 +17,20 @@
 #' walk_model_error(matrix(.6, 6, 1), method_cb(), rmsea = .05, n = 5,
 #'                  chunk_size = 2, callback = function(x) print(fit_indices(x)))
 #' @export
-walk_model_error <- function(mod, method, rmsea = NULL, cfi = NULL, n = 1L,
-                             fit = "fixed", on_error = "stop",
-                             callback, chunk_size = 100L) {
-  if (!is.function(callback)) stop("callback must be a function.")
+walk_model_error <- function(
+  mod,
+  method,
+  rmsea = NULL,
+  cfi = NULL,
+  n = 1L,
+  fit = "fixed",
+  on_error = "stop",
+  callback,
+  chunk_size = 100L
+) {
+  if (!is.function(callback)) {
+    stop("callback must be a function.")
+  }
   check_number(chunk_size, "chunk_size", 1, integer = TRUE)
   spec <- prepare_generation(mod, method, rmsea, cfi, n, fit, on_error)
   call <- match.call()

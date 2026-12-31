@@ -1,0 +1,4 @@
+BasedOnStyle: Google
+ColumnLimit: 80
+# Rcpp attribute comments must stay on one line.
+CommentPragmas: '\[\[Rcpp::'

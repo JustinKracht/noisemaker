@@ -6,8 +6,7 @@ set.seed(42)
 test_that("Errors are thrown when `mod` isn't a simFA() object.", {
   expect_error(get_wb_mod(mod = "a"))
   expect_error(get_wb_mod(mod = list(a = 1, b = 2)))
-}
-)
+})
 
 test_that("Errors are thrown when `n` is not valid.", {
   expect_error(get_wb_mod(mod, n = NA))
@@ -34,4 +33,3 @@ test_that("Errors are thrown when `upper` is not valid.", {
 test_that("Warning is generated when `upper` is too large.", {
   expect_warning(get_wb_mod(mod, upper = 1))
 })
-

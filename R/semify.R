@@ -21,10 +21,21 @@ semify <- function(mod) {
   i <- 1
   for (item in seq_len(nrow(L))) {
     for (factor in seq_len(ncol(L))) {
-      if (L[item, factor] == 0) next
+      if (L[item, factor] == 0) {
+        next
+      }
       loading_spec <- paste0(
-        loading_spec, "F", factor, " -> ", "V", item,
-        ", lambda", i, ", ", L[item, factor], "\n"
+        loading_spec,
+        "F",
+        factor,
+        " -> ",
+        "V",
+        item,
+        ", lambda",
+        i,
+        ", ",
+        L[item, factor],
+        "\n"
       )
       loadings[i] <- L[item, factor]
       loading_names[i] <- paste0("lambda", i)
@@ -37,8 +48,13 @@ semify <- function(mod) {
   latent_var_names <- colnames(L)
   for (factor in seq_len(ncol(L))) {
     latent_var_spec <- paste0(
-      latent_var_spec, "F", factor,
-      " <-> ", "F", factor, ", NA, 1\n"
+      latent_var_spec,
+      "F",
+      factor,
+      " <-> ",
+      "F",
+      factor,
+      ", NA, 1\n"
     )
   }
 
@@ -54,8 +70,18 @@ semify <- function(mod) {
       fi <- var_pairs[1, pair]
       fj <- var_pairs[2, pair]
       latent_cor_spec <- paste0(
-        latent_cor_spec, "F", fi, " <-> ", "F", fj,
-        ", phi", fi, fj, ", ", Phi[fi, fj], "\n"
+        latent_cor_spec,
+        "F",
+        fi,
+        " <-> ",
+        "F",
+        fj,
+        ", phi",
+        fi,
+        fj,
+        ", ",
+        Phi[fi, fj],
+        "\n"
       )
       latent_cor[pair] <- Phi[fi, fj]
       latent_cor_names[pair] <- paste0("phi", fi, fj)
@@ -68,8 +94,17 @@ semify <- function(mod) {
   obs_var_names <- paste0("psi", seq_len(nrow(L)))
   for (item in seq_len(nrow(L))) {
     obs_var_spec <- paste0(
-      obs_var_spec, "V", item, " <-> ", "V", item, ", psi", item, ", ",
-      u[item], "\n"
+      obs_var_spec,
+      "V",
+      item,
+      " <-> ",
+      "V",
+      item,
+      ", psi",
+      item,
+      ", ",
+      u[item],
+      "\n"
     )
     obs_var[item] <- u[item]
   }
@@ -80,7 +115,8 @@ semify <- function(mod) {
     loading_spec,
     latent_var_spec,
     latent_cor_spec,
-    obs_var_spec, "\n"
+    obs_var_spec,
+    "\n"
   )
 
   # Vector of model parameters

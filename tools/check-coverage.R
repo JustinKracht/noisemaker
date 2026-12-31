@@ -3,5 +3,5 @@ coverage <- covr::package_coverage(type = "tests", allow_failures = FALSE)
 print(coverage)
 if (!isTRUE(covr::percent_coverage(coverage) == 100)) {
   print(covr::zero_coverage(coverage))
-  stop("Package tests must cover every executable R line.")
+  stop("Package tests must cover every executable R and C++ line.")
 }

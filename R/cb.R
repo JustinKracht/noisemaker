@@ -22,39 +22,66 @@ cb <- function(mod, target_rmsea, fit = "fixed") {
   mod <- check_model(mod)
   O <- mod$Rpop
   df <- efa_df(nrow(O), ncol(mod$loadings))
-  if (target_rmsea == 0) return(O)
+  if (target_rmsea == 0) {
+    return(O)
+  }
 
   projection <- cb_projection(mod, fit)
   cb_sample(mod, target_rmsea, fit, df, projection)$Sigma
 }
 
 cb_sample <- function(mod, target_rmsea, fit, df, projection) {
-  scale_direction(mod, target_rmsea, fit, df, projection$V,
-                  cb_direction(projection), "CB")
+  scale_direction(
+    mod,
+    target_rmsea,
+    fit,
+    df,
+    projection$V,
+    cb_direction(projection),
+    "CB"
+  )
 }
 
 scale_direction <- function(mod, target_rmsea, fit, df, V, E, method) {
   # Eigenvalues of V^-T E V^-1 give both the admissible interval and
   # the exact fixed discrepancy along this ray.
   left <- forwardsolve(t(V), E)
-  lambda <- eigen(forwardsolve(t(V), t(left)), symmetric = TRUE,
-                  only.values = TRUE)$values
+  lambda <- eigen(
+    forwardsolve(t(V), t(left)),
+    symmetric = TRUE,
+    only.values = TRUE
+  )$values
   upper <- -(1 - 1e-12) / min(lambda)
   discrepancy <- function(kappa) {
     z <- kappa * lambda
     sum(z - log1p(z)) - df * target_rmsea^2
   }
-  if (discrepancy(upper) < 0) stop("Target exceeds the safe positive-definite interval.")
+  if (discrepancy(upper) < 0) {
+    stop("Target exceeds the safe positive-definite interval.")
+  }
   kappa <- stats::uniroot(discrepancy, c(0, upper), tol = 1e-13)$root
   S <- mod$Rpop + kappa * E
   diag(S) <- 1
   score <- evaluate_fit(mod, S, fit)
   actual <- score$rmsea
   if (abs(actual - target_rmsea) > 1e-6) {
-    stop(method, " target missed after scoring. Requested ", target_rmsea, ", obtained ", actual, ".")
+    stop(
+      method,
+      " target missed after scoring. Requested ",
+      target_rmsea,
+      ", obtained ",
+      actual,
+      "."
+    )
   }
-  list(Sigma = S, rmsea = actual, cfi = score$cfi, v = NA_real_,
-       eps = NA_real_, m = NA_real_)
+  list(
+    Sigma = S,
+    rmsea = actual,
+    cfi = score$cfi,
+    v = NA_real_,
+    eps = NA_real_,
+    m = NA_real_
+  )
 }
 
 # Only the final random residual varies across a batch. Keep the QR
@@ -74,15 +101,24 @@ cb_projection <- function(mod, fit, fisher = FALSE) {
   i <- ix[, 1]
   j <- ix[, 2]
   weight <- 1 + (i != j)
-  if (fisher) weight <- sqrt(weight)
+  if (fisher) {
+    weight <- sqrt(weight)
+  }
   pairs <- which(efa | L != 0, arr.ind = TRUE)
   factors <- which(lower.tri(mod$Phi), arr.ind = TRUE)
   A <- cbind(P[, pairs[, 1], drop = FALSE], PL[, factors[, 1], drop = FALSE], P)
-  B <- cbind((PL %*% mod$Phi)[, pairs[, 2], drop = FALSE],
-             PL[, factors[, 2], drop = FALSE], P / 2)
-  jacobian <- vapply(seq_len(ncol(A)), function(h) {
-    weight * (A[i, h] * B[j, h] + B[i, h] * A[j, h])
-  }, numeric(length(i)))
+  B <- cbind(
+    (PL %*% mod$Phi)[, pairs[, 2], drop = FALSE],
+    PL[, factors[, 2], drop = FALSE],
+    P / 2
+  )
+  jacobian <- vapply(
+    seq_len(ncol(A)),
+    function(h) {
+      weight * (A[i, h] * B[j, h] + B[i, h] * A[j, h])
+    },
+    numeric(length(i))
+  )
   # Rank-revealing QR removes rotational redundancy without normal equations.
   list(V = V, basis = qr(jacobian, tol = 1e-9), ix = ix, weight = weight)
 }
