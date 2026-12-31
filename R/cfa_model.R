@@ -20,27 +20,49 @@
 #'   add_model_error(m, method_projected_tkl(), .04, fit = "refit")
 #' }
 #' @export
-cfa_model <- function(syntax, population, std.lv = TRUE, orthogonal = FALSE,
-                      constraints = "") {
-  if (!requireNamespace("lavaan", quietly = TRUE)) stop("Install lavaan for CFA.")
+cfa_model <- function(
+  syntax,
+  population,
+  std.lv = TRUE,
+  orthogonal = FALSE,
+  constraints = ""
+) {
+  if (!requireNamespace("lavaan", quietly = TRUE)) {
+    stop("Install lavaan for CFA.")
+  }
   check_matrix(population, "population", TRUE)
-  if (is.null(colnames(population)) || anyDuplicated(colnames(population)) ||
-      !identical(rownames(population), colnames(population))) {
+  if (
+    is.null(colnames(population)) ||
+      anyDuplicated(colnames(population)) ||
+      !identical(rownames(population), colnames(population))
+  ) {
     stop("Supply matching unique row and column names.")
   }
-  args <- list(model = syntax, std.lv = std.lv, orthogonal = orthogonal,
-               constraints = constraints, correlation = FALSE,
-               sample.cov.rescale = FALSE, se = "none", meanstructure = FALSE,
-               estimator = "ML", fixed.x = FALSE)
+  args <- list(
+    model = syntax,
+    std.lv = std.lv,
+    orthogonal = orthogonal,
+    constraints = constraints,
+    correlation = FALSE,
+    sample.cov.rescale = FALSE,
+    se = "none",
+    meanstructure = FALSE,
+    estimator = "ML",
+    fixed.x = FALSE
+  )
   fit <- fit_cfa(args, population)
   O <- as.matrix(lavaan::lavInspect(fit, "cov.ov"))
-  if (!setequal(colnames(O), colnames(population))) stop("CFA variables must match population.")
+  if (!setequal(colnames(O), colnames(population))) {
+    stop("CFA variables must match population.")
+  }
   O <- population[colnames(O), colnames(O)]
   if (max(abs(O - lavaan::lavInspect(fit, "cov.ov"))) > 1e-6) {
     stop("The CFA must reproduce population within 1e-6.")
   }
   u <- diag(lavaan::lavInspect(fit, "theta"))
-  if (any(u <= 0)) stop("Positive residual variances are required.")
+  if (any(u <= 0)) {
+    stop("Positive residual variances are required.")
+  }
   D <- lavaan::lavInspect(fit, "delta")
   if (!is.matrix(D) || nrow(D) != sum(lower.tri(O, diag = TRUE))) {
     stop("Only single-group covariance CFA is supported.")
@@ -53,14 +75,28 @@ cfa_model <- function(syntax, population, std.lv = TRUE, orthogonal = FALSE,
     D <- D %*% qr.Q(Q, complete = TRUE)[, -seq_len(Q$rank), drop = FALSE]
   }
   df <- as.numeric(lavaan::fitMeasures(fit, "df"))
-  if (df <= 0 || qr(D)$rank != ncol(D)) stop("Use an identified CFA with positive df.")
-  structure(list(Rpop = O, h2 = 1 - u, df = df, delta = D, args = args,
-                 analysis = "cfa"), class = "cfa_model")
+  if (df <= 0 || qr(D)$rank != ncol(D)) {
+    stop("Use an identified CFA with positive df.")
+  }
+  structure(
+    list(
+      Rpop = O,
+      h2 = 1 - u,
+      df = df,
+      delta = D,
+      args = args,
+      analysis = "cfa"
+    ),
+    class = "cfa_model"
+  )
 }
 
 fit_cfa <- function(args, S, n = 1000L) {
   fit <- do.call(lavaan::cfa, c(args, list(sample.cov = S, sample.nobs = n)))
-  if (!lavaan::lavInspect(fit, "converged") || !lavaan::lavInspect(fit, "post.check")) {
+  if (
+    !lavaan::lavInspect(fit, "converged") ||
+      !lavaan::lavInspect(fit, "post.check")
+  ) {
     stop("CFA did not converge to an admissible solution.")
   }
   fit
@@ -72,24 +108,32 @@ cfa_projection <- function(mod) {
   ix <- which(lower.tri(V, diag = TRUE), arr.ind = TRUE)
   w <- sqrt(1 + (ix[, 1] != ix[, 2]))
   K <- forwardsolve(t(V), diag(p))
-  tangent <- vapply(seq_len(ncol(mod$delta)), function(j) {
-    A <- matrix(0, p, p)
-    A[ix] <- mod$delta[, j]
-    A[upper.tri(A)] <- t(A)[upper.tri(A)]
-    (K %*% A %*% t(K))[ix] * w
-  }, numeric(length(w)))
+  tangent <- vapply(
+    seq_len(ncol(mod$delta)),
+    function(j) {
+      A <- matrix(0, p, p)
+      A[ix] <- mod$delta[, j]
+      A[upper.tri(A)] <- t(A)[upper.tri(A)]
+      (K %*% A %*% t(K))[ix] * w
+    },
+    numeric(length(w))
+  )
   # For E = V' H V, enforce diag(E) = 0 and tr(H) = 0 explicitly.
   # Constrained CFAs need not contain item or overall scale directions.
   diagonal <- V[ix[, 1], , drop = FALSE] * V[ix[, 2], , drop = FALSE] * w
   basis <- qr(cbind(diagonal, diag(p)[ix], tangent), tol = 1e-6)
-  if (basis$rank >= length(w)) stop("No residual direction satisfies the CFA and correlation constraints.")
+  if (basis$rank >= length(w)) {
+    stop("No residual direction satisfies the CFA and correlation constraints.")
+  }
   list(V = V, ix = ix, weight = w, basis = basis)
 }
 
 score_cfa <- function(mod, S, fit) {
   check_matrix(S, "Sigma", TRUE)
   O <- mod$Rpop
-  if (nrow(S) != nrow(O)) stop("Sigma and Rpop must have the same dimensions.")
+  if (nrow(S) != nrow(O)) {
+    stop("Sigma and Rpop must have the same dimensions.")
+  }
   if (!is.null(colnames(S)) && !identical(colnames(S), colnames(O))) {
     stop("Supply Sigma in CFA model order.")
   }
@@ -99,7 +143,13 @@ score_cfa <- function(mod, S, fit) {
     O <- lavaan::lavInspect(fitted, "cov.ov")
   }
   scores <- fixed_values(S, O, mod$df)
-  data.frame(fit = fit, discrepancy = scores$discrepancy, df = mod$df,
-             rmsea = scores$rmsea, cfi = scores$cfi,
-             converged = if (fit == "refit") TRUE else NA, boundary = NA)
+  data.frame(
+    fit = fit,
+    discrepancy = scores$discrepancy,
+    df = mod$df,
+    rmsea = scores$rmsea,
+    cfi = scores$cfi,
+    converged = if (fit == "refit") TRUE else NA,
+    boundary = NA
+  )
 }

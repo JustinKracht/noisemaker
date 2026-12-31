@@ -18,8 +18,18 @@ test_that("fixed fit agrees with the direct ML expression", {
 test_that("loss excludes disabled terms and handles perfect targets", {
   O <- fixture()$Rpop
   loss <- function(r, cfi, weights = c(1, 1), v = .1, details = FALSE) {
-    obj_func(c(v, .2), O, matrix(1, 9, 1), 9, rep(.64, 9), 12,
-             r, cfi, weights, return_values = details)
+    obj_func(
+      c(v, .2),
+      O,
+      matrix(1, 9, 1),
+      9,
+      rep(.64, 9),
+      12,
+      r,
+      cfi,
+      weights,
+      return_values = details
+    )
   }
   expect_true(is.finite(loss(0, 1)))
   expect_equal(loss(0, 1, v = 0), 0, tolerance = 1e-14)
@@ -39,8 +49,17 @@ test_that("covariance CFI uses the diagonal independence model", {
 
 test_that("degenerate objective evaluations cannot be returned as solutions", {
   score <- function(W, par = c(0, .2), details = FALSE) {
-    obj_func(par, diag(9), W, 9, rep(1, 9), 12, NULL, .95,
-             return_values = details)
+    obj_func(
+      par,
+      diag(9),
+      W,
+      9,
+      rep(1, 9),
+      12,
+      NULL,
+      .95,
+      return_values = details
+    )
   }
   expect_error(score(diag(9), c(-.1, .1)), "par")
   expect_error(score(diag(8)), "Invalid W")

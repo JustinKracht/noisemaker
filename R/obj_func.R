@@ -26,34 +26,83 @@
 #'
 #' @export
 
-obj_func <- function(par,
-                     Rpop, W, p, u, df,
-                     target_rmsea, target_cfi,
-                     weights = c(1, 1),
-                     WmaxLoading = NULL,
-                     NWmaxLoading = 2,
-                     penalty = 0,
-                     return_values = FALSE) {
+obj_func <- function(
+  par,
+  Rpop,
+  W,
+  p,
+  u,
+  df,
+  target_rmsea,
+  target_cfi,
+  weights = c(1, 1),
+  WmaxLoading = NULL,
+  NWmaxLoading = 2,
+  penalty = 0,
+  return_values = FALSE
+) {
   V <- check_matrix(Rpop, "Rpop", TRUE)
   check_number(df, "df", 1)
   check_number(p, "p", 1, integer = TRUE)
-  if (p != nrow(V) || !is.matrix(W) || !is.numeric(W) || nrow(W) != p ||
-      !ncol(W) || any(!is.finite(W)) || !is.numeric(u) || length(u) != p ||
-      any(!is.finite(u)) || any(u <= 0)) stop("Invalid W, p or u.")
-  if (!is.numeric(par) || length(par) != 2 || any(!is.finite(par)) ||
-      any(par < 0 | par > 1)) stop("Invalid par.")
+  if (
+    p != nrow(V) ||
+      !is.matrix(W) ||
+      !is.numeric(W) ||
+      nrow(W) != p ||
+      !ncol(W) ||
+      any(!is.finite(W)) ||
+      !is.numeric(u) ||
+      length(u) != p ||
+      any(!is.finite(u)) ||
+      any(u <= 0)
+  ) {
+    stop("Invalid W, p or u.")
+  }
+  if (
+    !is.numeric(par) ||
+      length(par) != 2 ||
+      any(!is.finite(par)) ||
+      any(par < 0 | par > 1)
+  ) {
+    stop("Invalid par.")
+  }
   weights <- active_weights(weights, target_rmsea, target_cfi)
-  tkl_loss(par, Rpop, V, W, u, df, target_rmsea, target_cfi, weights,
-           WmaxLoading, NWmaxLoading, penalty, return_values)
+  tkl_loss(
+    par,
+    Rpop,
+    V,
+    W,
+    u,
+    df,
+    target_rmsea,
+    target_cfi,
+    weights,
+    WmaxLoading,
+    NWmaxLoading,
+    penalty,
+    return_values
+  )
 }
 
 active_weights <- function(weights, r, cfi) {
-  if (!is.numeric(weights) || length(weights) != 2L ||
-      any(!is.finite(weights)) || any(weights < 0)) stop("Invalid weights.")
+  if (
+    !is.numeric(weights) ||
+      length(weights) != 2L ||
+      any(!is.finite(weights)) ||
+      any(weights < 0)
+  ) {
+    stop("Invalid weights.")
+  }
   weights[c(is.null(r), is.null(cfi))] <- 0
-  if (sum(weights) == 0 || !is.finite(sum(weights))) stop("No positive active weights.")
-  if (weights[1] > 0) check_number(r, "target_rmsea", 0, 1)
-  if (weights[2] > 0) check_number(cfi, "target_cfi", 0, 1)
+  if (sum(weights) == 0 || !is.finite(sum(weights))) {
+    stop("No positive active weights.")
+  }
+  if (weights[1] > 0) {
+    check_number(r, "target_rmsea", 0, 1)
+  }
+  if (weights[2] > 0) {
+    check_number(cfi, "target_cfi", 0, 1)
+  }
   unname(weights / sum(weights))
 }
 
@@ -61,31 +110,64 @@ loading_violation <- function(W, threshold, limit) {
   !is.null(threshold) && any(colSums(abs(W) >= threshold) > limit)
 }
 
-tkl_loss <- function(par, Rpop, V, W, u, df, r, cfi, weights,
-                     threshold, limit, penalty, return_values = FALSE, refit = NULL) {
+tkl_loss <- function(
+  par,
+  Rpop,
+  V,
+  W,
+  u,
+  df,
+  r,
+  cfi,
+  weights,
+  threshold,
+  limit,
+  penalty,
+  return_values = FALSE,
+  refit = NULL
+) {
   v <- unname(par[1])
   eps <- unname(par[2])
   candidate <- tkl_candidate(v, eps, Rpop, W, u)
   if (is.character(candidate)) {
-    if (return_values) stop(candidate)
+    if (return_values) {
+      stop(candidate)
+    }
     return(1e20)
   }
   W <- candidate$W
   S <- candidate$S
-  fit <- if (is.null(refit)) fit_values(candidate$U, V, df) else evaluate_fit(refit, S, "refit")
+  fit <- if (is.null(refit)) {
+    fit_values(candidate$U, V, df)
+  } else {
+    evaluate_fit(refit, S, "refit")
+  }
   loss <- penalty * loading_violation(W, threshold, limit)
   if (weights[1] > 0) {
     loss <- loss + weights[1] * ((fit$rmsea - r) / if (r == 0) 1 else r)^2
   }
   if (weights[2] > 0) {
     if (is.na(fit$cfi)) {
-      if (return_values) stop("CFI is undefined for an independence baseline.")
+      if (return_values) {
+        stop("CFI is undefined for an independence baseline.")
+      }
       return(1e20)
     }
-    loss <- loss + weights[2] * ((fit$cfi - cfi) / if (cfi == 1) 1 else 1 - cfi)^2
+    loss <- loss +
+      weights[2] * ((fit$cfi - cfi) / if (cfi == 1) 1 else 1 - cfi)^2
   }
-  if (!return_values) return(loss)
+  if (!return_values) {
+    return(loss)
+  }
   dimnames(S) <- dimnames(Rpop)
-  list(fn_value = loss, Rpop = Rpop, RpopME = S, W = W,
-       rmsea = fit$rmsea, cfi = fit$cfi, v = v, eps = eps)
+  list(
+    fn_value = loss,
+    Rpop = Rpop,
+    RpopME = S,
+    W = W,
+    rmsea = fit$rmsea,
+    cfi = fit$cfi,
+    v = v,
+    eps = eps
+  )
 }

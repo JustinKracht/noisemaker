@@ -21,18 +21,29 @@ test_that("legacy solvers reach single targets and compromise on joint targets",
 })
 
 test_that("The bounds on v and eps are working as intended.", {
-  expect_warning(sol <- tkl(mod = mod, target_cfi = 0.95, target_rmsea = 0.05,
-             tkl_ctrl = list(v_bounds = c(0, .2),
-                             eps_bounds = c(0, .05))), "missed an active target")
+  expect_warning(
+    sol <- tkl(
+      mod = mod,
+      target_cfi = 0.95,
+      target_rmsea = 0.05,
+      tkl_ctrl = list(v_bounds = c(0, .2), eps_bounds = c(0, .05))
+    ),
+    "missed an active target"
+  )
   expect_true(sol$v <= .2)
   expect_true(sol$eps <= .05)
 })
 
 test_that("Function works when CFI and RMSEA are specified and `ga()` is used with NWmaxLoading constraints.", {
-  expect_warning(sol <- tkl(mod = mod, target_cfi = 0.95, target_rmsea = 0.05,
-             tkl_ctrl = list(optim_type = "ga",
-                             WmaxLoading = .3,
-                             NWmaxLoading = 3)), "missed an active target")
+  expect_warning(
+    sol <- tkl(
+      mod = mod,
+      target_cfi = 0.95,
+      target_rmsea = 0.05,
+      tkl_ctrl = list(optim_type = "ga", WmaxLoading = .3, NWmaxLoading = 3)
+    ),
+    "missed an active target"
+  )
   expect_equal(sol$Rpop, mod$Rpop)
   expect_equal(dim(sol$RpopME), dim(mod$Rpop))
   expect_true(abs(sol$cfi - 0.95) < 0.05)

@@ -42,7 +42,9 @@ test_that("CB and WB accept exact fit without calibration or draws", {
 test_that("every generator rejects invalid targets and models", {
   m <- fixture()
   for (f in list(tkl, cb, wb, noisemaker)) {
-    for (x in list("a", -.01, 1.01)) expect_error(f(m, target_rmsea = x), "target_rmsea")
+    for (x in list("a", -.01, 1.01)) {
+      expect_error(f(m, target_rmsea = x), "target_rmsea")
+    }
     expect_error(f(m, target_rmsea = NULL), "target_rmsea")
     for (x in list("a", NULL, list(a = 1))) {
       expect_error(f(x, target_rmsea = .05), "must contain loadings")

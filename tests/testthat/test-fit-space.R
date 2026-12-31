@@ -6,15 +6,20 @@ test_that("fixed limits agree with independent equicorrelation calculations", {
   # Symmetry and uniqueness imply constant correlations at both extrema.
   score <- function(r) evaluate_fit(m, diag(8) * (1 - r) + r)
   for (interval in list(c(0, .36), c(.36, .99))) {
-    root <- stats::uniroot(function(r) score(r)$rmsea - .08, interval,
-                           tol = 1e-13)$root
+    root <- stats::uniroot(
+      function(r) score(r)$rmsea - .08,
+      interval,
+      tol = 1e-13
+    )$root
     bound <- if (root < .36) x$curve$cfi_min else x$curve$cfi_max
     expect_equal(score(root)$cfi, bound[x$curve$rmsea == .08], tolerance = 1e-8)
   }
   r0 <- evaluate_fit(m, diag(8))$rmsea
   expect_equal(fit_space(m, r0)$curve$cfi_min, -Inf)
-  expect_equal(check_fit_pair(m, c(.05, .06, .08), .95)$fixed_possible,
-               c(FALSE, TRUE, TRUE))
+  expect_equal(
+    check_fit_pair(m, c(.05, .06, .08), .95)$fixed_possible,
+    c(FALSE, TRUE, TRUE)
+  )
   expect_equal(check_fit_pair(m, .08, c(.95, .90))$stricter, c("CFI", "RMSEA"))
   inverse <- check_fit_pair(m, x$cutoffs$projected_rmsea, x$cutoffs$cfi)
   expect_true(all(inverse$projected_match & inverse$fixed_possible))
@@ -26,7 +31,7 @@ test_that("projected and general population draws agree with the map", {
   x <- add_model_error(m, method_projected_tkl(), .05)
   expect_equal(x$fit$cfi, fit_space(m, .05)$curve$projected_cfi)
   for (i in 1:5) {
-    S <- stats::cov2cor(stats::rWishart(1, 200, m$Rpop)[, , 1])
+    S <- stats::cov2cor(stats::rWishart(1, 200, m$Rpop)[,, 1])
     score <- evaluate_fit(m, S)
     expect_true(check_fit_pair(m, score$rmsea, score$cfi)$fixed_possible)
   }

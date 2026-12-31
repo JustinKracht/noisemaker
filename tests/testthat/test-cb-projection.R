@@ -3,8 +3,12 @@ test_that("CB reproduces MBESS for the same pattern, discrepancy and normal draw
   m <- fixture()
   spec <- semify(m)
   set.seed(42)
-  ref <- MBESS::Sigma.2.SigmaStar(model = spec$model, model.par = spec$theta,
-                                 latent.var = spec$latent_var, discrep = .05^2 * 12)
+  ref <- MBESS::Sigma.2.SigmaStar(
+    model = spec$model,
+    model.par = spec$theta,
+    latent.var = spec$latent_var,
+    discrep = .05^2 * 12
+  )
   set.seed(42)
   expect_lt(max(abs(cb(m, .05) - ref$Sigma.star)), 1e-6)
 })

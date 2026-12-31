@@ -10,10 +10,16 @@
 #'   TKL miss includes the best candidate's indices and parameters.
 #' @export
 fit_indices <- function(x, refit = FALSE) {
-  if (!inherits(x, "noisy_cor")) stop("x must be a noisy_cor result.")
-  if (!isTRUE(refit) && !isFALSE(refit)) stop("refit must be TRUE or FALSE.")
+  if (!inherits(x, "noisy_cor")) {
+    stop("x must be a noisy_cor result.")
+  }
+  if (!isTRUE(refit) && !isFALSE(refit)) {
+    stop("refit must be TRUE or FALSE.")
+  }
   rows <- x$fit
-  if (!refit) return(rows)
+  if (!refit) {
+    return(rows)
+  }
   rows$refit_rmsea <- rows$refit_cfi <- NA_real_
   rows$refit_error <- NA_character_
   for (i in which(rows$converged)) {
@@ -21,7 +27,10 @@ fit_indices <- function(x, refit = FALSE) {
       rows$refit_rmsea[i] <- rows$rmsea[i]
       rows$refit_cfi[i] <- rows$cfi[i]
     } else {
-      score <- tryCatch(evaluate_fit(x$model, x[[i]], "refit"), error = identity)
+      score <- tryCatch(
+        evaluate_fit(x$model, x[[i]], "refit"),
+        error = identity
+      )
       if (inherits(score, "error")) {
         rows$refit_error[i] <- conditionMessage(score)
       } else {
@@ -36,8 +45,15 @@ fit_indices <- function(x, refit = FALSE) {
 #' @export
 print.noisy_cor <- function(x, ...) {
   d <- dim(x$sigma)
-  cat(sprintf("<noisy_cor> %s (%s) | %d x %d | %d of %d draws succeeded\n",
-              x$method$name, x$settings$fit, d[1], d[2], sum(x$fit$converged), d[3]))
+  cat(sprintf(
+    "<noisy_cor> %s (%s) | %d x %d | %d of %d draws succeeded\n",
+    x$method$name,
+    x$settings$fit,
+    d[1],
+    d[2],
+    sum(x$fit$converged),
+    d[3]
+  ))
   invisible(x)
 }
 
@@ -46,13 +62,17 @@ as.array.noisy_cor <- function(x, ...) x$sigma
 
 #' @export
 as.matrix.noisy_cor <- function(x, ...) {
-  if (dim(x$sigma)[3] != 1L) stop("Use x[[i]] or as.array(x) for multiple draws.")
+  if (dim(x$sigma)[3] != 1L) {
+    stop("Use x[[i]] or as.array(x) for multiple draws.")
+  }
   x[[1L]]
 }
 
 #' @export
 `[[.noisy_cor` <- function(x, i, ...) {
-  if (is.character(i)) return(NextMethod())
+  if (is.character(i)) {
+    return(NextMethod())
+  }
   check_number(i, "i", 1, dim(x$sigma)[3], integer = TRUE)
-  x$sigma[, , i]
+  x$sigma[,, i]
 }

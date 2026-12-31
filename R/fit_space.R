@@ -4,7 +4,9 @@ space_limits <- function(mod, r) {
   off <- P
   diag(off) <- 0
   scale <- max(abs(off))
-  if (scale == 0) stop("CFI comparisons require a non-independence model.")
+  if (scale == 0) {
+    stop("CFI comparisons require a non-independence model.")
+  }
   off <- off / scale
   endpoint <- function(sign) {
     upper <- scale
@@ -36,25 +38,43 @@ space_limits <- function(mod, r) {
     }
     discrepancy <- function(t) ml_discrepancy(chol(at(t)), V)
     bound <- function(x) {
-      if (x == 0) return(1)
+      if (x == 0) {
+        return(1)
+      }
       f <- mod$df * x^2
       while (discrepancy(upper) < f) {
         upper <<- upper * 2
       }
-      t <- stats::uniroot(function(t) discrepancy(t) - f, c(0, upper),
-                          f.lower = -f, tol = 1e-12, check.conv = TRUE)$root
+      t <- stats::uniroot(
+        function(t) discrepancy(t) - f,
+        c(0, upper),
+        f.lower = -f,
+        tol = 1e-12,
+        check.conv = TRUE
+      )$root
       S <- at(t)
       # Independence has undefined CFI. Its limiting lower bound is -Inf.
       baseline <- ml_discrepancy(chol(S), diag(nrow(S)))
-      if (baseline < 1e-24) return(-Inf)
+      if (baseline < 1e-24) {
+        return(-Inf)
+      }
       1 - f / baseline
     }
-    values <- vapply(r, function(x) {
-      tryCatch(bound(x), error = function(e) NA_real_)
-    }, numeric(1))
+    values <- vapply(
+      r,
+      function(x) {
+        tryCatch(bound(x), error = function(e) NA_real_)
+      },
+      numeric(1)
+    )
     if (anyNA(values)) {
-      warning("Numerically unresolved CFI ", if (sign > 0) "maximum" else "minimum",
-              " at RMSEA ", paste(r[is.na(values)], collapse = ", "), ". Returning NA.")
+      warning(
+        "Numerically unresolved CFI ",
+        if (sign > 0) "maximum" else "minimum",
+        " at RMSEA ",
+        paste(r[is.na(values)], collapse = ", "),
+        ". Returning NA."
+      )
     }
     values
   }
@@ -104,21 +124,44 @@ space_limits <- function(mod, r) {
 #' space$cutoffs
 #' plot(space) + ggplot2::labs(title = "Eight indicators")
 #' @export
-fit_space <- function(mod, rmsea = c(0, .025, .05, .06, .08, .10, .12),
-                      cfi = c(.95, .90)) {
-  if (!inherits(mod, "cfa_model")) mod <- as_fa_model(mod)
-  if (!is.numeric(rmsea) || !length(rmsea) || any(!is.finite(rmsea)) ||
-      any(rmsea < 0 | rmsea > 1)) stop("Supply finite rmsea values in [0, 1].")
-  if (!is.numeric(cfi) || !length(cfi) || any(!is.finite(cfi)) ||
-      any(cfi <= 0 | cfi > 1)) stop("Supply finite cfi values in (0, 1].")
-  if (nrow(mod$Rpop) < 3) stop("At least three indicators are required.")
+fit_space <- function(
+  mod,
+  rmsea = c(0, .025, .05, .06, .08, .10, .12),
+  cfi = c(.95, .90)
+) {
+  if (!inherits(mod, "cfa_model")) {
+    mod <- as_fa_model(mod)
+  }
+  if (
+    !is.numeric(rmsea) ||
+      !length(rmsea) ||
+      any(!is.finite(rmsea)) ||
+      any(rmsea < 0 | rmsea > 1)
+  ) {
+    stop("Supply finite rmsea values in [0, 1].")
+  }
+  if (
+    !is.numeric(cfi) ||
+      !length(cfi) ||
+      any(!is.finite(cfi)) ||
+      any(cfi <= 0 | cfi > 1)
+  ) {
+    stop("Supply finite cfi values in (0, 1].")
+  }
+  if (nrow(mod$Rpop) < 3) {
+    stop("At least three indicators are required.")
+  }
   k <- -2 * sum(log(diag(chol(mod$Rpop)))) / mod$df
-  if (k <= 0) stop("CFI comparisons require a non-independence model.")
+  if (k <= 0) {
+    stop("CFI comparisons require a non-independence model.")
+  }
   curve <- space_limits(mod, sort(unique(rmsea)))
   curve$projected_cfi <- k / (k + curve$rmsea^2)
   cutoffs <- data.frame(cfi, projected_rmsea = sqrt(k * (1 - cfi) / cfi))
-  structure(list(model = mod, kappa = k, curve = curve, cutoffs = cutoffs),
-            class = "fit_space")
+  structure(
+    list(model = mod, kappa = k, curve = curve, cutoffs = cutoffs),
+    class = "fit_space"
+  )
 }
 
 #' @rdname fit_space
@@ -132,19 +175,31 @@ check_fit_pair <- function(mod, rmsea = .06, cfi = .95) {
   a <- x$curve[match(pairs$rmsea, x$curve$rmsea), ]
   b <- x$cutoffs$projected_rmsea[match(pairs$cfi, cfi)]
   delta <- pairs$cfi - a$projected_cfi
-  data.frame(pairs, fixed_possible = pairs$cfi >= a$cfi_min - 1e-8 &
-               pairs$cfi <= a$cfi_max + 1e-8,
-             projected_match = abs(delta) <= 1e-8,
-             cfi_min = a$cfi_min, cfi_max = a$cfi_max,
-             projected_cfi = a$projected_cfi, projected_rmsea = b,
-             stricter = ifelse(abs(delta) <= 1e-8, "equal",
-                               ifelse(delta > 0, "CFI", "RMSEA")))
+  data.frame(
+    pairs,
+    fixed_possible = pairs$cfi >= a$cfi_min - 1e-8 &
+      pairs$cfi <= a$cfi_max + 1e-8,
+    projected_match = abs(delta) <= 1e-8,
+    cfi_min = a$cfi_min,
+    cfi_max = a$cfi_max,
+    projected_cfi = a$projected_cfi,
+    projected_rmsea = b,
+    stricter = ifelse(
+      abs(delta) <= 1e-8,
+      "equal",
+      ifelse(delta > 0, "CFI", "RMSEA")
+    )
+  )
 }
 
 #' @export
 print.fit_space <- function(x, ...) {
-  cat(sprintf("Fixed population ML | %s | %d df | kappa = %.5g\n",
-              toupper(x$model$analysis), x$model$df, x$kappa))
+  cat(sprintf(
+    "Fixed population ML | %s | %d df | kappa = %.5g\n",
+    toupper(x$model$analysis),
+    x$model$df,
+    x$kappa
+  ))
   print(x$curve, row.names = FALSE, digits = 4)
   cat("\nMaximum RMSEA meeting each CFI cutoff on the projected TKL curve\n")
   print(x$cutoffs, row.names = FALSE, digits = 4)
@@ -167,9 +222,12 @@ autoplot.fit_space <- function(object, draws = NULL, ylim = NULL, ...) {
   mod <- x$model
   points <- NULL
   if (!is.null(draws)) {
-    if (!inherits(draws, "noisy_cor") || draws$settings$fit != "fixed" ||
+    if (
+      !inherits(draws, "noisy_cor") ||
+        draws$settings$fit != "fixed" ||
         draws$model$df != mod$df ||
-        !isTRUE(all.equal(draws$model$Rpop, mod$Rpop))) {
+        !isTRUE(all.equal(draws$model$Rpop, mod$Rpop))
+    ) {
       stop("Supply fixed-score draws for the same population model.")
     }
     rows <- fit_indices(draws)
@@ -179,7 +237,9 @@ autoplot.fit_space <- function(object, draws = NULL, ylim = NULL, ...) {
   grid <- sort(unique(c(seq(0, right, length.out = 61), x$curve$rmsea)))
   a <- space_limits(mod, grid)
   ref <- x$kappa / (x$kappa + grid^2)
-  if (anyNA(a)) stop("Choose a smaller RMSEA range for the plot.")
+  if (anyNA(a)) {
+    stop("Choose a smaller RMSEA range for the plot.")
+  }
   if (is.null(ylim)) {
     bottom <- min(.90, ref, x$cutoffs$cfi, points$cfi)
     ylim <- c(max(0, bottom - .05), 1)
@@ -187,27 +247,49 @@ autoplot.fit_space <- function(object, draws = NULL, ylim = NULL, ...) {
   a$projected_cfi <- ref
   ink <- "#005B63"
   p <- ggplot2::ggplot(a, ggplot2::aes(x = .data$rmsea)) +
-    ggplot2::geom_ribbon(ggplot2::aes(ymin = .data$cfi_min, ymax = .data$cfi_max,
-                                     fill = "Fixed range")) +
-    ggplot2::geom_hline(data = x$cutoffs, ggplot2::aes(yintercept = .data$cfi),
-                        linetype = "dotted", colour = "#545B68") +
-    ggplot2::geom_line(ggplot2::aes(y = .data$projected_cfi, colour = "Projected TKL"),
-                       linewidth = 1) +
-    ggplot2::geom_point(data = x$cutoffs,
-                        ggplot2::aes(x = .data$projected_rmsea, y = .data$cfi),
-                        shape = 21, colour = ink, fill = "white", size = 2.5) +
+    ggplot2::geom_ribbon(ggplot2::aes(
+      ymin = .data$cfi_min,
+      ymax = .data$cfi_max,
+      fill = "Fixed range"
+    )) +
+    ggplot2::geom_hline(
+      data = x$cutoffs,
+      ggplot2::aes(yintercept = .data$cfi),
+      linetype = "dotted",
+      colour = "#545B68"
+    ) +
+    ggplot2::geom_line(
+      ggplot2::aes(y = .data$projected_cfi, colour = "Projected TKL"),
+      linewidth = 1
+    ) +
+    ggplot2::geom_point(
+      data = x$cutoffs,
+      ggplot2::aes(x = .data$projected_rmsea, y = .data$cfi),
+      shape = 21,
+      colour = ink,
+      fill = "white",
+      size = 2.5
+    ) +
     ggplot2::scale_fill_manual(NULL, values = c("Fixed range" = "#C5E4E5")) +
     ggplot2::scale_colour_manual(NULL, values = c("Projected TKL" = ink)) +
     ggplot2::coord_cartesian(xlim = c(0, right), ylim = ylim, expand = FALSE) +
     ggplot2::labs(x = "Population RMSEA", y = "Population CFI") +
     ggplot2::labs(...) +
     ggplot2::theme_minimal() +
-    ggplot2::theme(legend.position = "top", panel.grid.minor = ggplot2::element_blank(),
-                   plot.margin = ggplot2::margin(8, 18, 8, 8))
+    ggplot2::theme(
+      legend.position = "top",
+      panel.grid.minor = ggplot2::element_blank(),
+      plot.margin = ggplot2::margin(8, 18, 8, 8)
+    )
   if (!is.null(points)) {
-    p <- p + ggplot2::geom_point(data = points,
-                                 ggplot2::aes(y = .data$cfi, shape = "Draws"),
-                                 colour = "#A94417", alpha = .75, size = 1.8) +
+    p <- p +
+      ggplot2::geom_point(
+        data = points,
+        ggplot2::aes(y = .data$cfi, shape = "Draws"),
+        colour = "#A94417",
+        alpha = .75,
+        size = 1.8
+      ) +
       ggplot2::scale_shape_manual(NULL, values = c("Draws" = 16))
   }
   p

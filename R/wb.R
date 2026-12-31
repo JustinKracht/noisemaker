@@ -29,28 +29,49 @@
 #' set.seed(42)
 #' wb(mod, target_rmsea = 0.05)
 
-wb <- function(mod,
-               target_rmsea,
-               wb_mod = NULL,
-               adjust_target = TRUE, fit = "fixed") {
+wb <- function(
+  mod,
+  target_rmsea,
+  wb_mod = NULL,
+  adjust_target = TRUE,
+  fit = "fixed"
+) {
   check_fit(fit)
 
   mod <- check_model(mod)
   check_number(target_rmsea, "target_rmsea", 0, 1)
-  if (!is.logical(adjust_target) || length(adjust_target) != 1L || is.na(adjust_target)) {
+  if (
+    !is.logical(adjust_target) ||
+      length(adjust_target) != 1L ||
+      is.na(adjust_target)
+  ) {
     stop("adjust_target must be TRUE or FALSE.")
   }
-  if (target_rmsea == 0) return(list(Sigma = mod$Rpop, m = Inf))
+  if (target_rmsea == 0) {
+    return(list(Sigma = mod$Rpop, m = Inf))
+  }
   calibration <- NULL
   if (!adjust_target) {
     m <- target_rmsea^-2
   } else if (inherits(wb_mod, "lm")) {
-    if (fit != "fixed") stop("Legacy wb_mod requires fixed fit.")
-    predicted <- stats::predict(wb_mod, newdata = data.frame(rmsea_medians = target_rmsea))
-    check_number(predicted, "calibrated target_rmsea", sqrt(.Machine$double.xmin), 1)
+    if (fit != "fixed") {
+      stop("Legacy wb_mod requires fixed fit.")
+    }
+    predicted <- stats::predict(
+      wb_mod,
+      newdata = data.frame(rmsea_medians = target_rmsea)
+    )
+    check_number(
+      predicted,
+      "calibrated target_rmsea",
+      sqrt(.Machine$double.xmin),
+      1
+    )
     m <- predicted^-2
   } else {
-    if (is.null(wb_mod)) wb_mod <- calibrate_wb(mod, target_rmsea, fit)
+    if (is.null(wb_mod)) {
+      wb_mod <- calibrate_wb(mod, target_rmsea, fit)
+    }
     check_calibration(wb_mod, mod, target_rmsea, fit)
     calibration <- wb_mod
     m <- wb_mod$m
@@ -61,8 +82,14 @@ wb <- function(mod,
 }
 
 check_calibration <- function(wb_mod, mod, target_rmsea, fit) {
-  if (!inherits(wb_mod, "wb_calibration") || !identical(wb_mod$omega, mod$Rpop) ||
-      wb_mod$k != ncol(mod$loadings) || wb_mod$target != target_rmsea ||
-      wb_mod$fit != fit) stop("wb_mod must match the model, target and fit.")
+  if (
+    !inherits(wb_mod, "wb_calibration") ||
+      !identical(wb_mod$omega, mod$Rpop) ||
+      wb_mod$k != ncol(mod$loadings) ||
+      wb_mod$target != target_rmsea ||
+      wb_mod$fit != fit
+  ) {
+    stop("wb_mod must match the model, target and fit.")
+  }
   check_number(wb_mod$m, "WB precision", nrow(mod$Rpop))
 }

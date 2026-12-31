@@ -52,15 +52,14 @@ get_wb_mod <- function(mod, n = 50, values = 10, lower = .01, upper = .095) {
     upper <- max_target_rmsea - 0.05 * max_target_rmsea
   }
 
-  if (lower <= 0 || lower >= upper) stop("Require 0 < lower < upper after clipping.")
+  if (lower <= 0 || lower >= upper) {
+    stop("Require 0 < lower < upper after clipping.")
+  }
   efa_df(p, k)
   rmsea_values <- seq(lower, upper, length.out = values)
   rmsea_medians <- sapply(
     X = rmsea_values,
-    FUN = function(target_rmsea,
-                   mod,
-                   Omega,
-                   k) {
+    FUN = function(target_rmsea, mod, Omega, k) {
       obs_rmsea <- replicate(n = n, expr = {
         rmsea(wb(mod, target_rmsea, adjust_target = FALSE)$Sigma, Omega, k)
       })

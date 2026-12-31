@@ -40,7 +40,9 @@ test_that("a failed start can recover but failed refits never return fixed fit",
   fail <- function(...) stop("failed start")
   expect_error(refit_efa(m$Rpop, 3, rep(.64, 9), fail), "failed start")
   one <- function(start, ...) {
-    if (is.null(start)) stop("first start failed")
+    if (is.null(start)) {
+      stop("first start failed")
+    }
     stats::factanal(start = start, ...)
   }
   expect_true(refit_efa(m$Rpop, 3, rep(.5, 9), one)$converged)
@@ -52,14 +54,28 @@ test_that("independent lavaan EFA agrees on the population discrepancy", {
   skip_if_not_installed("lavaan")
   m <- fixture(15)
   set.seed(42)
-  for (S in list(tkl(m, .05)$RpopME, wb(m, .05, adjust_target = FALSE)$Sigma,
-                 cb(m, .05))) {
+  for (S in list(
+    tkl(m, .05)$RpopME,
+    wb(m, .05, adjust_target = FALSE)$Sigma,
+    cb(m, .05)
+  )) {
     dimnames(S) <- rep(list(paste0("x", 1:15)), 2)
-    syntax <- paste0('efa("block1")*F', 1:3, ' =~ ',
-                     paste(colnames(S), collapse = " + "), collapse = "\n")
-    fit <- lavaan::cfa(syntax, sample.cov = S, sample.nobs = 1000,
-                       sample.cov.rescale = FALSE, correlation = FALSE,
-                       rotation = "none", std.lv = TRUE)
+    syntax <- paste0(
+      'efa("block1")*F',
+      1:3,
+      ' =~ ',
+      paste(colnames(S), collapse = " + "),
+      collapse = "\n"
+    )
+    fit <- lavaan::cfa(
+      syntax,
+      sample.cov = S,
+      sample.nobs = 1000,
+      sample.cov.rescale = FALSE,
+      correlation = FALSE,
+      rotation = "none",
+      std.lv = TRUE
+    )
     expect_true(lavaan::lavInspect(fit, "converged"))
     M <- lavaan::lavInspect(fit, "sigma.hat")
     f <- log(det(M)) - log(det(S)) + sum(diag(solve(M, S))) - 15

@@ -5,12 +5,18 @@ test_that("the namespace loads Rcpp before any compiled call", {
 
 test_that("ML discrepancy matches its closed form for scaled identities", {
   for (s in c(.04, .9, 1.2, 9)) {
-    expect_equal(ml_discrepancy(diag(sqrt(s), 5), diag(5)), 5 * (s - 1 - log(s)))
+    expect_equal(
+      ml_discrepancy(diag(sqrt(s), 5), diag(5)),
+      5 * (s - 1 - log(s))
+    )
   }
   # The direct formula loses all digits here. The leading term is h^2 / 2.
   h <- 1e-9
-  expect_equal(ml_discrepancy(diag(sqrt(1 + h), 5), diag(5)) / (5 * h^2 / 2), 1,
-               tolerance = 1e-6)
+  expect_equal(
+    ml_discrepancy(diag(sqrt(1 + h), 5), diag(5)) / (5 * h^2 / 2),
+    1,
+    tolerance = 1e-6
+  )
 })
 
 test_that("TKL candidates match the matrix definition and leave inputs unchanged", {
@@ -41,8 +47,19 @@ test_that("the loading penalty counts loadings and accepts an infinite limit", {
   O <- fixture()$Rpop
   # Every scaled loading is sqrt(.1 * .64), about .253.
   loss <- function(threshold, limit) {
-    obj_func(c(.1, 0), O, matrix(1, 9, 1), 9, rep(.64, 9), 12, .05, NULL,
-             WmaxLoading = threshold, NWmaxLoading = limit, penalty = 100)
+    obj_func(
+      c(.1, 0),
+      O,
+      matrix(1, 9, 1),
+      9,
+      rep(.64, 9),
+      12,
+      .05,
+      NULL,
+      WmaxLoading = threshold,
+      NWmaxLoading = limit,
+      penalty = 100
+    )
   }
   free <- loss(NULL, 0)
   expect_equal(loss(.25, 8), free + 100)

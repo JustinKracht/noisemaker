@@ -11,7 +11,8 @@ static arma::mat solve_transposed(const arma::mat& V, const arma::mat& B) {
 }
 
 // If S = U'U and Omega = V'V, tr(S Omega^-1) = ||U V^-1||_F^2.
-// Combine the diagonal terms before summing to avoid cancellation near S = Omega.
+// Combine the diagonal terms before summing to avoid cancellation near
+// S = Omega.
 // [[Rcpp::export(rng = false)]]
 double ml_discrepancy(const arma::mat& U, const arma::mat& V) {
   const arma::mat A = solve_transposed(V, U.t());
@@ -43,7 +44,8 @@ SEXP tkl_candidate(double v, double eps, const arma::mat& Rpop, arma::mat W,
   if (!arma::chol(U, S) || U.diag().min() < 1e-7) {
     return Rcpp::wrap("Candidate is singular or ill-conditioned.");
   }
-  return Rcpp::List::create(Rcpp::_["W"] = W, Rcpp::_["S"] = S, Rcpp::_["U"] = U);
+  return Rcpp::List::create(Rcpp::_["W"] = W, Rcpp::_["S"] = S,
+                            Rcpp::_["U"] = U);
 }
 
 // The ML discrepancy is strictly convex in S. To extremize tr(P S) on
@@ -55,17 +57,20 @@ SEXP tkl_candidate(double v, double eps, const arma::mat& Rpop, arma::mat W,
 arma::mat space_matrix(arma::mat B) {
   arma::mat S, C;
   for (int iter = 0; iter < 100; ++iter) {
-    if (!arma::inv_sympd(S, B)) Rcpp::stop("The precision matrix is not positive definite.");
+    if (!arma::inv_sympd(S, B))
+      Rcpp::stop("The precision matrix is not positive definite.");
     const arma::vec g = S.diag() - 1.0;
     if (arma::abs(g).max() < 1e-11) return B;
     C = arma::chol(S % S);
     const arma::vec half = solve_transposed(C, g);
-    const arma::vec step = arma::solve(arma::trimatu(C), half,
-                                       arma::solve_opts::fast + arma::solve_opts::no_approx);
+    const arma::vec step =
+        arma::solve(arma::trimatu(C), half,
+                    arma::solve_opts::fast + arma::solve_opts::no_approx);
     // Bound the step in the local Hessian norm to preserve definiteness.
     B.diag() += step / (1.0 + arma::norm(half));
   }
-  Rcpp::stop("Could not resolve the fit-space boundary at this model and RMSEA.");
+  Rcpp::stop(
+      "Could not resolve the fit-space boundary at this model and RMSEA.");
 }
 
 // Bartlett A'A ~ W(m, I). If V'V = Omega, the covariance draw is

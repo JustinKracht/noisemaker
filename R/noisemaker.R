@@ -45,35 +45,49 @@
 #' noisemaker(mod,
 #'            method = "WB",
 #'            target_rmsea = 0.05)
-noisemaker <- function(mod,
-                       method = c("TKL", "CB", "WB"),
-                       target_rmsea = 0.05,
-                       target_cfi = NULL,
-                       tkl_ctrl = list(),
-                       wb_mod = NULL, fit = "fixed") {
+noisemaker <- function(
+  mod,
+  method = c("TKL", "CB", "WB"),
+  target_rmsea = 0.05,
+  target_cfi = NULL,
+  tkl_ctrl = list(),
+  wb_mod = NULL,
+  fit = "fixed"
+) {
   check_fit(fit)
 
-  if (missing(method)) method <- "TKL"
-  if (!is.character(method) || length(method) != 1L ||
-      !method %in% c("TKL", "CB", "WB")) {
+  if (missing(method)) {
+    method <- "TKL"
+  }
+  if (
+    !is.character(method) ||
+      length(method) != 1L ||
+      !method %in% c("TKL", "CB", "WB")
+  ) {
     stop("`method` must be TKL, CB or WB.")
   }
   check_targets(target_rmsea, target_cfi)
-  if (!is.null(target_cfi) && method != "TKL") stop("Only TKL supports target_cfi.")
+  if (!is.null(target_cfi) && method != "TKL") {
+    stop("Only TKL supports target_cfi.")
+  }
   mod <- check_model(mod)
   if (isTRUE(mod$cn$ModelError$ModelError)) {
-    warning(paste0("The `simFA()` object you provided includes model error",
-                   " parameters that will be ignored by this function."))
+    warning(paste0(
+      "The `simFA()` object you provided includes model error",
+      " parameters that will be ignored by this function."
+    ))
   }
 
-  out_list <- list(Sigma = NA,
-                   rmsea = NA,
-                   cfi = NA,
-                   fn_value = NA,
-                   m = NA,
-                   v = NA,
-                   eps = NA,
-                   W = NA)
+  out_list <- list(
+    Sigma = NA,
+    rmsea = NA,
+    cfi = NA,
+    fn_value = NA,
+    m = NA,
+    v = NA,
+    eps = NA,
+    W = NA
+  )
 
   diagnostics <- list(fit = fit)
   if (method == "TKL") {
